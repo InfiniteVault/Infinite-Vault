@@ -174,7 +174,7 @@ export default function Library() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#090810] text-white px-5 py-10">
+    <main className="min-h-screen bg-[#090810] text-white px-3 sm:px-5 py-10">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-3">
@@ -249,7 +249,7 @@ export default function Library() {
             No games match your filters.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {visible.map((game) => (
               <div
                 key={game.id}
@@ -276,8 +276,8 @@ export default function Library() {
                     )}
                   </div>
 
-                  <div className="p-3">
-                    <h3 className="truncate text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
+                  <div className="p-2 sm:p-3">
+                    <h3 className="truncate text-xs sm:text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
                       {game.title}
                     </h3>
 

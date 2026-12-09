@@ -1,4 +1,3 @@
-```tsx
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -113,9 +112,6 @@ export default function Game() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingPrivate, setSavingPrivate] = useState(false);
-  const [removingFromLibrary, setRemovingFromLibrary] = useState(false);
-  const [showRemoveConfirmation, setShowRemoveConfirmation] =
-    useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -419,37 +415,6 @@ export default function Game() {
     }
 
     setSaving(false);
-  }
-
-  async function removeFromLibrary() {
-    if (!userId || !libraryEntry || !gameRow) return;
-
-    setRemovingFromLibrary(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const { error: deleteError } = await supabase
-        .from("user_games")
-        .delete()
-        .eq("id", libraryEntry.id)
-        .eq("user_id", userId)
-        .eq("game_id", gameRow.id);
-
-      if (deleteError) throw deleteError;
-
-      updatePrivateFields(null);
-      setShowRemoveConfirmation(false);
-      setMessage("Game removed from your library.");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to remove this game from your library."
-      );
-    } finally {
-      setRemovingFromLibrary(false);
-    }
   }
 
   async function savePrivateDetails(
@@ -803,58 +768,22 @@ export default function Game() {
               />
             )}
 
-            {!isInLibrary ? (
-              <button
-                onClick={addToLibrary}
-                disabled={saving}
-                className="w-full mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-5 py-3 font-semibold transition-colors"
-              >
-                {saving ? "Adding..." : "＋ Add to my library"}
-              </button>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 mt-5">
-                <Link
-                  to="/library"
-                  className="flex items-center justify-center gap-2 rounded-xl border border-purple-500/40 bg-purple-600/20 hover:bg-purple-600/40 px-3 py-3 text-center text-sm font-semibold text-purple-200 hover:text-white transition-colors"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-4 h-4 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" />
-                    <path d="M4 5.5v16M8 7h8M8 11h8" />
-                  </svg>
-                  <span>View my library</span>
-                </Link>
+            <button
+              onClick={addToLibrary}
+              disabled={saving || isInLibrary}
+              className="w-full mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-5 py-3 font-semibold"
+            >
+              {isInLibrary
+                ? "✓ Already in my library"
+                : "＋ Add to my library"}
+            </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowRemoveConfirmation(true)}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-950/30 hover:bg-red-900/50 px-3 py-3 text-center text-sm font-semibold text-red-300 hover:text-red-200 transition-colors"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-4 h-4 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M4 7h16" />
-                    <path d="M10 11v6M14 11v6" />
-                    <path d="M5.5 7l1 14h11l1-14" />
-                    <path d="M9 7V4h6v3" />
-                  </svg>
-                  <span>Remove</span>
-                </button>
-              </div>
-            )}
+            <Link
+              to="/library"
+              className="block text-center mt-3 text-purple-300 hover:text-white"
+            >
+              View my library →
+            </Link>
           </div>
 
           <div>
@@ -1595,106 +1524,6 @@ export default function Game() {
           )}
         </section>
       </div>
-
-      {showRemoveConfirmation && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm px-5 py-8"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !removingFromLibrary) {
-              setShowRemoveConfirmation(false);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="remove-game-title"
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-red-500/20 bg-[#15111e] shadow-[0_25px_100px_rgba(0,0,0,0.65)]"
-          >
-            <div className="px-7 pt-8 pb-6 text-center">
-              <div className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full border border-red-400/20 bg-red-500/10">
-                <div className="absolute inset-2 rounded-full border border-dashed border-red-400/20" />
-                <svg
-                  viewBox="0 0 64 64"
-                  className="relative h-12 w-12 text-red-300"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 18h40" />
-                  <path d="M23 18V11h18v7" />
-                  <path d="M18 18l3 36h22l3-36" />
-                  <path d="M27 27v18M37 27v18" />
-                  <path d="M8 8l48 48" opacity="0.35" />
-                </svg>
-              </div>
-
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-red-300/70">
-                Infinite Vault · Library
-              </p>
-
-              <h2
-                id="remove-game-title"
-                className="mb-3 text-2xl font-bold text-white"
-              >
-                Remove this game?
-              </h2>
-
-              <p className="mx-auto max-w-sm text-sm leading-relaxed text-gray-400">
-                Are you sure you want to remove{" "}
-                <span className="font-semibold text-white">
-                  {game.name}
-                </span>{" "}
-                from your library? Your personal library details for this
-                game will also be removed.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 border-t border-white/5 bg-black/20 px-6 py-5">
-              <button
-                type="button"
-                disabled={removingFromLibrary}
-                onClick={() => setShowRemoveConfirmation(false)}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={removingFromLibrary}
-                onClick={removeFromLibrary}
-                className="flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {removingFromLibrary ? (
-                  "Removing..."
-                ) : (
-                  <>
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M4 7h16" />
-                      <path d="M10 11v6M14 11v6" />
-                      <path d="M5 7l1 14h12l1-14" />
-                      <path d="M9 7V4h6v3" />
-                    </svg>
-                    Remove game
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
-```

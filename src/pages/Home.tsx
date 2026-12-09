@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -98,7 +97,6 @@ export default function Home() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
 
-  // SEARCH FILTERS
   const [filterOptions, setFilterOptions] = useState<{
     platforms: IgdbFilterOption[];
     genres: IgdbFilterOption[];
@@ -149,6 +147,7 @@ export default function Home() {
     };
   }, []);
 
+  // UPDATE ACTIVE PANEL HEIGHT
   useEffect(() => {
     const track = panelTrackRef.current;
     if (!track) return;
@@ -467,7 +466,7 @@ export default function Home() {
           )}
         </div>
 
-        <div className="p-3">
+        <div className="p-3 sm:p-4">
           <h3 className="truncate text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
             {game.name}
           </h3>
@@ -491,13 +490,13 @@ export default function Home() {
   }
 
   const panelClass =
-    "relative overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#171122] via-[#100d19] to-[#0d0b14] p-5 shadow-2xl shadow-black/20 sm:p-8 lg:p-10";
+    "relative overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#171122] via-[#100d19] to-[#0d0b14] p-5 sm:p-8 lg:p-10";
 
   const activeFilterCount =
     activePlatformIds.length + activeGenreIds.length;
 
   return (
-    <main className="nv-home relative min-h-screen overflow-hidden bg-[#090810] px-3 pb-20 pt-5 text-white sm:px-6 sm:pt-8">
+    <main className="nv-home relative min-h-screen overflow-hidden bg-[#090810] px-4 pb-24 pt-6 text-white sm:px-6 sm:pb-20 sm:pt-8">
       <div className="nv-home-ambient nv-home-ambient-one" />
       <div className="nv-home-ambient nv-home-ambient-two" />
       <div className="nv-home-ambient nv-home-ambient-three" />
@@ -531,14 +530,21 @@ export default function Home() {
 
       <div className="nv-home-content relative z-10 mx-auto w-full max-w-[1600px]">
         <section>
-          <div className="mb-5 flex items-end justify-between gap-4 px-1">
+          {/* PAGE HEADING */}
+          <div className="mb-6 flex items-end justify-between gap-4 px-1 sm:mb-5">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-violet-400">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
                 YOUR INFINITE VAULT
               </p>
+
               <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
                 Explore Your Vault
               </h1>
+
+              <p className="mt-2 max-w-md text-sm leading-6 text-gray-500 sm:hidden">
+                Discover games, explore weekly picks and find your next
+                adventure.
+              </p>
             </div>
 
             <span className="hidden text-xs font-semibold tracking-[0.2em] text-gray-600 sm:block">
@@ -546,14 +552,62 @@ export default function Home() {
             </span>
           </div>
 
-          <div className="flex items-start gap-2 sm:gap-5">
-            {/* PREVIOUS */}
+          {/* MOBILE NAVIGATION */}
+          <div className="mb-5 grid grid-cols-3 gap-2 sm:hidden">
+            {TAB_OPTIONS.map((tab, index) => {
+              const isActive = activeIndex === index;
+
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => goToTab(index)}
+                  aria-label={tab.title}
+                  aria-pressed={isActive}
+                  className={`flex min-h-[76px] flex-col items-start justify-between rounded-xl border p-3 text-left transition duration-200 ${
+                    isActive
+                      ? "border-violet-400/50 bg-violet-500/15 shadow-lg shadow-violet-950/20"
+                      : "border-white/[0.08] bg-[#13101c] text-gray-400"
+                  }`}
+                >
+                  <span
+                    className={`text-[10px] font-black tracking-[0.16em] ${
+                      isActive ? "text-violet-300" : "text-gray-600"
+                    }`}
+                  >
+                    {tab.number}
+                  </span>
+
+                  <span
+                    className={`text-xs font-bold leading-4 ${
+                      isActive ? "text-white" : "text-gray-400"
+                    }`}
+                  >
+                    {index === 0
+                      ? "Library"
+                      : index === 1
+                        ? "Weekly Pick"
+                        : "For You"}
+                  </span>
+
+                  <span
+                    className={`h-1 w-7 rounded-full transition ${
+                      isActive ? "bg-violet-400" : "bg-white/10"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-start gap-5">
+            {/* PREVIOUS - DESKTOP */}
             <button
               type="button"
               onClick={() => goToTab(activeIndex - 1)}
               disabled={activeIndex === 0}
               aria-label="Previous section"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#15111f] text-gray-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-20 sm:h-14 sm:w-14"
+              className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#15111f] text-gray-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-20 sm:flex"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -591,26 +645,29 @@ export default function Home() {
                   <div className="relative z-10">
                     <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
                       <div>
-                        <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-violet-400">
+                        <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
                           EXPLORE THE COLLECTION
                         </p>
+
                         <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                           Game Library
                         </h2>
+
                         <p className="mt-3 max-w-xl text-sm leading-6 text-gray-400">
                           Browse, search and discover thousands of games.
                         </p>
                       </div>
 
-                      <span className="rounded-full border border-violet-500/25 bg-violet-500/10 px-4 py-2 text-sm font-semibold text-violet-300">
+                      <span className="rounded-full border border-violet-500/25 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300 sm:text-sm">
                         {games.length} games
                       </span>
                     </div>
 
-                    {/* SEARCH BAR WITH FILTER BUTTON INSIDE */}
-                    <div className="mb-5">
-                      <div className="flex min-h-[58px] items-stretch overflow-hidden rounded-xl border border-white/10 bg-black/20 transition focus-within:border-violet-400/50">
-                        <div className="flex min-w-0 flex-1 items-center gap-3 px-4 sm:px-5">
+                    {/* SEARCH BAR */}
+                    <div className="mb-6">
+                      <div className="flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/20 transition focus-within:border-violet-400/50 sm:min-h-[58px] sm:flex-row sm:items-stretch">
+                        {/* SEARCH INPUT */}
+                        <div className="flex min-h-[58px] min-w-0 flex-1 items-center gap-3 px-4 sm:px-5">
                           <svg
                             className="h-5 w-5 shrink-0 text-violet-400"
                             viewBox="0 0 24 24"
@@ -626,8 +683,9 @@ export default function Home() {
                             type="text"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search a game, a title, an adventure..."
-                            className="h-full w-full min-w-0 border-0 bg-transparent py-4 text-sm text-white shadow-none outline-none focus:border-0 focus:shadow-none focus:outline-none sm:text-base"
+                            placeholder="Search games..."
+                            aria-label="Search games"
+                            className="h-full min-h-[48px] w-full min-w-0 flex-1 border-0 bg-transparent py-4 text-base text-white shadow-none outline-none placeholder:text-gray-500 focus:border-0 focus:shadow-none focus:outline-none sm:text-sm"
                           />
 
                           {query && (
@@ -635,20 +693,21 @@ export default function Home() {
                               type="button"
                               onClick={() => setQuery("")}
                               aria-label="Clear search"
-                              className="shrink-0 px-1 text-sm text-gray-400 transition hover:text-white"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm text-gray-400 transition hover:bg-white/5 hover:text-white"
                             >
                               ✕
                             </button>
                           )}
                         </div>
 
-                        <div className="my-3 w-px shrink-0 bg-white/10" />
+                        <div className="hidden w-px shrink-0 bg-white/10 sm:my-3 sm:block" />
 
+                        {/* FILTER BUTTON */}
                         <button
                           type="button"
                           onClick={openFilters}
                           aria-expanded={filtersOpen}
-                          className={`flex shrink-0 items-center justify-center gap-2 px-4 text-sm font-bold transition sm:px-6 ${
+                          className={`flex min-h-[48px] shrink-0 items-center justify-center gap-2 border-t border-white/[0.07] px-4 text-sm font-bold transition sm:min-h-0 sm:border-t-0 sm:px-6 ${
                             filtersOpen || activeFilterCount > 0
                               ? "bg-violet-500/15 text-violet-200"
                               : "text-gray-300 hover:bg-violet-500/10 hover:text-white"
@@ -669,7 +728,7 @@ export default function Home() {
                             <circle cx="12" cy="17" r="1.5" />
                           </svg>
 
-                          <span className="hidden sm:inline">Filters</span>
+                          <span>Filters</span>
 
                           {activeFilterCount > 0 && (
                             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-400 px-1 text-[10px] font-black text-[#100d19]">
@@ -687,6 +746,7 @@ export default function Home() {
                               <h3 className="text-lg font-bold text-white">
                                 Search filters
                               </h3>
+
                               <p className="mt-1 text-xs text-gray-500">
                                 Choose platforms and genres for your search.
                               </p>
@@ -714,6 +774,7 @@ export default function Home() {
                                   <h4 className="text-sm font-bold uppercase tracking-wider text-violet-300">
                                     Platforms
                                   </h4>
+
                                   <span className="text-xs text-gray-500">
                                     {draftPlatformIds.length} selected
                                   </span>
@@ -737,6 +798,7 @@ export default function Home() {
                                             }
                                             className="h-4 w-4 shrink-0 rounded border-gray-600 bg-[#171122] accent-violet-500"
                                           />
+
                                           <span>{platform.name}</span>
                                         </span>
 
@@ -759,6 +821,7 @@ export default function Home() {
                                   <h4 className="text-sm font-bold uppercase tracking-wider text-violet-300">
                                     Genres
                                   </h4>
+
                                   <span className="text-xs text-gray-500">
                                     {draftGenreIds.length} selected
                                   </span>
@@ -782,6 +845,7 @@ export default function Home() {
                                             }
                                             className="h-4 w-4 shrink-0 rounded border-gray-600 bg-[#171122] accent-violet-500"
                                           />
+
                                           <span>{genre.name}</span>
                                         </span>
 
@@ -800,23 +864,23 @@ export default function Home() {
                             </div>
                           )}
 
-                          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5">
+                          <div className="mt-6 flex flex-col gap-4 border-t border-white/[0.08] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                             <button
                               type="button"
                               onClick={() => {
                                 setDraftPlatformIds([]);
                                 setDraftGenreIds([]);
                               }}
-                              className="text-sm font-semibold text-gray-400 transition hover:text-white"
+                              className="text-left text-sm font-semibold text-gray-400 transition hover:text-white"
                             >
                               Clear selections
                             </button>
 
-                            <div className="flex gap-2">
+                            <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
                                 onClick={() => setFiltersOpen(false)}
-                                className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-gray-300 transition hover:bg-white/5"
+                                className="rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-gray-300 transition hover:bg-white/5"
                               >
                                 Cancel
                               </button>
@@ -825,7 +889,7 @@ export default function Home() {
                                 type="button"
                                 onClick={confirmFilters}
                                 disabled={filtersLoading}
-                                className="rounded-xl border border-violet-400/30 bg-violet-600/20 px-5 py-2.5 text-sm font-bold text-violet-200 transition hover:bg-violet-600/35 disabled:opacity-50"
+                                className="rounded-xl border border-violet-400/30 bg-violet-600/20 px-4 py-3 text-sm font-bold text-violet-200 transition hover:bg-violet-600/35 disabled:opacity-50"
                               >
                                 Confirm
                               </button>
@@ -850,6 +914,7 @@ export default function Home() {
                                 className="inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold text-violet-200"
                               >
                                 {platform.name}
+
                                 <button
                                   type="button"
                                   onClick={() => removePlatform(id)}
@@ -875,6 +940,7 @@ export default function Home() {
                                 className="inline-flex items-center gap-2 rounded-full border border-fuchsia-400/20 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-200"
                               >
                                 {genre.name}
+
                                 <button
                                   type="button"
                                   onClick={() => removeGenre(id)}
@@ -898,6 +964,7 @@ export default function Home() {
                       )}
                     </div>
 
+                    {/* GAME RESULTS */}
                     {loading ? (
                       <div className="py-20 text-center text-gray-400">
                         <div className="home-loader mx-auto mb-5" />
@@ -909,7 +976,7 @@ export default function Home() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                           {games.map((game, index) =>
                             renderGameCard(game, index)
                           )}
@@ -920,7 +987,7 @@ export default function Home() {
                             <button
                               onClick={loadMore}
                               disabled={loadingMore}
-                              className="rounded-xl border border-violet-500/30 bg-violet-600/15 px-8 py-3.5 text-sm font-bold text-violet-200 transition hover:bg-violet-600/25 disabled:opacity-50"
+                              className="min-h-[48px] rounded-xl border border-violet-500/30 bg-violet-600/15 px-8 py-3.5 text-sm font-bold text-violet-200 transition hover:bg-violet-600/25 disabled:opacity-50"
                             >
                               {loadingMore
                                 ? "Loading..."
@@ -939,26 +1006,28 @@ export default function Home() {
 
                   <div className="relative z-10">
                     <div className="mb-8 border-b border-white/[0.08] pb-6">
-                      <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-amber-300">
+                      <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300 sm:text-xs sm:tracking-[0.25em]">
                         WEEKLY SPOTLIGHT
                       </p>
+
                       <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                         Game of the Week
                       </h2>
+
                       <p className="mt-3 max-w-xl text-sm leading-6 text-gray-400">
                         Three games selected for this week's spotlight.
                       </p>
                     </div>
 
                     {gameOfWeekLoading ? (
-                      <div className="flex min-h-[400px] items-center justify-center">
+                      <div className="flex min-h-[300px] items-center justify-center sm:min-h-[400px]">
                         <div className="text-center text-sm text-gray-400">
                           <div className="home-loader mx-auto mb-4" />
                           Choosing this week's games...
                         </div>
                       </div>
                     ) : gameOfWeekGames.length > 0 ? (
-                      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                         {gameOfWeekGames.map((game, index) => {
                           const image = coverUrl(game.cover?.image_id);
 
@@ -1037,12 +1106,14 @@ export default function Home() {
 
                   <div className="relative z-10">
                     <div className="mb-8 border-b border-white/[0.08] pb-6">
-                      <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-violet-400">
+                      <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
                         PERSONALIZED DISCOVERY
                       </p>
+
                       <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                         Games For You
                       </h2>
+
                       <p className="mt-3 max-w-xl text-sm leading-6 text-gray-400">
                         Five recommendations inspired by the games you enjoy.
                       </p>
@@ -1054,9 +1125,10 @@ export default function Home() {
                         Finding games you might like...
                       </div>
                     ) : recommendations.length > 0 ? (
-                      <div className="space-y-4">
+                      <div className="space-y-5">
                         {recommendations.slice(0, 5).map((game, index) => {
                           const image = coverUrl(game.cover?.image_id);
+
                           const genres =
                             game.genres?.slice(0, 3).map((genre) => genre.name) ??
                             [];
@@ -1117,6 +1189,7 @@ export default function Home() {
                                   <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
                                     Why we picked this game
                                   </p>
+
                                   <p className="mt-1 text-xs leading-5 text-gray-400 sm:text-sm">
                                     {reason}
                                   </p>
@@ -1131,7 +1204,7 @@ export default function Home() {
                         })}
                       </div>
                     ) : (
-                      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-black/20 px-6 py-10 text-center">
+                      <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-black/20 px-6 py-10 text-center sm:min-h-[400px]">
                         <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 text-3xl text-violet-300">
                           ✧
                         </div>
@@ -1139,13 +1212,15 @@ export default function Home() {
                         <p className="text-lg font-semibold text-gray-200">
                           Your recommendations are waiting.
                         </p>
+
                         <p className="mt-2 max-w-md text-sm leading-6 text-gray-500">
                           Add some games to your library to discover titles
                           picked for your taste.
                         </p>
+
                         <Link
                           to="/bibliotheque"
-                          className="mt-6 inline-flex rounded-xl border border-violet-500/30 bg-violet-600/15 px-5 py-3 text-sm font-bold text-violet-200 transition hover:bg-violet-600/25"
+                          className="mt-6 inline-flex min-h-[48px] items-center rounded-xl border border-violet-500/30 bg-violet-600/15 px-5 py-3 text-sm font-bold text-violet-200 transition hover:bg-violet-600/25"
                         >
                           Explore Your Library →
                         </Link>
@@ -1156,13 +1231,13 @@ export default function Home() {
               </div>
             </div>
 
-            {/* NEXT */}
+            {/* NEXT - DESKTOP */}
             <button
               type="button"
               onClick={() => goToTab(activeIndex + 1)}
               disabled={activeIndex === TAB_OPTIONS.length - 1}
               aria-label="Next section"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#15111f] text-gray-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-20 sm:h-14 sm:w-14"
+              className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#15111f] text-gray-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-20 sm:flex"
             >
               <svg
                 viewBox="0 0 24 24"

@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useSession } from "../lib/useSession";
 import { supabase } from "../lib/supabase";
 
@@ -41,12 +42,14 @@ const CROP_SIZE = 280;
 
 export default function Profile() {
   const { session } = useSession();
+  const navigate = useNavigate();
 
   const [profile, setProfile] = useState<ProfileData>(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -72,6 +75,23 @@ export default function Profile() {
     offsetX: number;
     offsetY: number;
   } | null>(null);
+
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setError("");
+
+    const { error: logoutError } = await supabase.auth.signOut();
+
+    if (logoutError) {
+      setError(logoutError.message);
+      setLoggingOut(false);
+      return;
+    }
+
+    navigate("/");
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -890,6 +910,25 @@ export default function Profile() {
         </button>
       </form>
 
+      <section style={logoutSectionStyle}>
+        <div>
+          <p style={eyebrowStyle}>ACCOUNT / SESSION</p>
+          <h2 style={logoutTitleStyle}>Ready to leave?</h2>
+          <p style={helperStyle}>
+            Sign out of your Infinite Vault account on this device.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          style={logoutButtonStyle}
+        >
+          {loggingOut ? "Signing out..." : "Se déconnecter"}
+        </button>
+      </section>
+
       {cropSrc && cropImage && (
         <div
           style={cropOverlayStyle}
@@ -1300,6 +1339,38 @@ const fieldStyle: React.CSSProperties = {
   color: "#eee8f5",
   outline: "none",
   font: "inherit",
+};
+
+const logoutSectionStyle: React.CSSProperties = {
+  marginTop: 35,
+  padding: 28,
+  display: "flex",
+  flexDirection: "column",
+  gap: 20,
+  border: "1px solid rgba(220,90,90,0.3)",
+  borderRadius: 12,
+  background: "linear-gradient(135deg, rgba(55,20,25,0.35), #100d14 75%)",
+};
+
+const logoutTitleStyle: React.CSSProperties = {
+  fontFamily: "Cinzel, serif",
+  fontSize: 21,
+  fontWeight: 500,
+  margin: "8px 0",
+};
+
+const logoutButtonStyle: React.CSSProperties = {
+  width: "100%",
+  padding: "17px 22px",
+  borderRadius: 8,
+  border: "1px solid rgba(235,105,105,0.55)",
+  background: "linear-gradient(135deg, #8e3038, #64212a)",
+  color: "#fff",
+  fontSize: 15,
+  fontWeight: 700,
+  letterSpacing: 1,
+  cursor: "pointer",
+  transition: "all 0.2s ease",
 };
 
 const cropOverlayStyle: React.CSSProperties = {

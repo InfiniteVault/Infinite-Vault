@@ -454,34 +454,34 @@ export default function Home() {
               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full items-center justify-center p-3 text-center text-xs text-gray-500">
+            <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-gray-500 sm:p-3 sm:text-xs">
               Cover unavailable
             </div>
           )}
 
           {game.total_rating != null && (
-            <div className="absolute right-2 top-2 rounded-lg border border-white/10 bg-black/75 px-2 py-1 text-xs font-bold text-violet-300 backdrop-blur-md">
+            <div className="absolute right-1 top-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-1 text-[10px] font-bold text-violet-300 backdrop-blur-md sm:right-2 sm:top-2 sm:rounded-lg sm:px-2 sm:text-xs">
               ★ {(game.total_rating / 10).toFixed(1)}
             </div>
           )}
         </div>
 
-        <div className="p-3 sm:p-4">
-          <h3 className="truncate text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
+        <div className="p-2 sm:p-4">
+          <h3 className="truncate text-xs font-bold text-gray-100 transition group-hover:text-violet-300 sm:text-sm">
             {game.name}
           </h3>
 
-          <p className="mt-2 truncate text-xs text-gray-500">
+          <p className="mt-1 hidden truncate text-xs text-gray-500 sm:mt-2 sm:block">
             {game.genres?.map((genre) => genre.name).join(" • ") ||
               "Unknown genre"}
           </p>
 
-          <p className="mt-1 truncate text-[11px] text-gray-600">
+          <p className="mt-1 hidden truncate text-[11px] text-gray-600 sm:block">
             {game.platforms?.map((platform) => platform.name).join(" • ") ||
               "Unknown platform"}
           </p>
 
-          <div className="mt-3 border-t border-white/[0.06] pt-3 text-xs font-semibold text-violet-400 transition group-hover:text-violet-300">
+          <div className="mt-2 hidden border-t border-white/[0.06] pt-3 text-xs font-semibold text-violet-400 transition group-hover:text-violet-300 sm:mt-3 sm:block">
             View game →
           </div>
         </div>
@@ -490,13 +490,13 @@ export default function Home() {
   }
 
   const panelClass =
-    "relative overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#171122] via-[#100d19] to-[#0d0b14] p-5 sm:p-8 lg:p-10";
+    "relative overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#171122] via-[#100d19] to-[#0d0b14] p-3 sm:p-8 lg:p-10";
 
   const activeFilterCount =
     activePlatformIds.length + activeGenreIds.length;
 
   return (
-    <main className="nv-home relative min-h-screen overflow-hidden bg-[#090810] px-4 pb-24 pt-6 text-white sm:px-6 sm:pb-20 sm:pt-8">
+    <main className="nv-home relative min-h-screen overflow-hidden bg-[#090810] px-3 pb-24 pt-3 text-white sm:px-6 sm:pb-20 sm:pt-8">
       <div className="nv-home-ambient nv-home-ambient-one" />
       <div className="nv-home-ambient nv-home-ambient-two" />
       <div className="nv-home-ambient nv-home-ambient-three" />
@@ -531,17 +531,17 @@ export default function Home() {
       <div className="nv-home-content relative z-10 mx-auto w-full max-w-[1600px]">
         <section>
           {/* PAGE HEADING */}
-          <div className="mb-6 flex items-end justify-between gap-4 px-1 sm:mb-5">
+          <div className="mb-3 flex items-end justify-between gap-4 px-1 sm:mb-5">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
                 YOUR INFINITE VAULT
               </p>
 
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:mt-2 sm:text-3xl">
                 Explore Your Vault
               </h1>
 
-              <p className="mt-2 max-w-md text-sm leading-6 text-gray-500 sm:hidden">
+              <p className="mt-2 hidden max-w-md text-sm leading-6 text-gray-500 sm:block">
                 Discover games, explore weekly picks and find your next
                 adventure.
               </p>
@@ -553,7 +553,7 @@ export default function Home() {
           </div>
 
           {/* MOBILE NAVIGATION */}
-          <div className="mb-5 grid grid-cols-3 gap-2 sm:hidden">
+          <div className="mb-3 grid grid-cols-3 gap-2 sm:hidden">
             {TAB_OPTIONS.map((tab, index) => {
               const isActive = activeIndex === index;
 
@@ -564,14 +564,14 @@ export default function Home() {
                   onClick={() => goToTab(index)}
                   aria-label={tab.title}
                   aria-pressed={isActive}
-                  className={`flex min-h-[76px] flex-col items-start justify-between rounded-xl border p-3 text-left transition duration-200 ${
+                  className={`flex min-h-[58px] flex-col items-start justify-between rounded-xl border p-2.5 text-left transition duration-200 ${
                     isActive
                       ? "border-violet-400/50 bg-violet-500/15 shadow-lg shadow-violet-950/20"
                       : "border-white/[0.08] bg-[#13101c] text-gray-400"
                   }`}
                 >
                   <span
-                    className={`text-[10px] font-black tracking-[0.16em] ${
+                    className={`text-[9px] font-black tracking-[0.16em] ${
                       isActive ? "text-violet-300" : "text-gray-600"
                     }`}
                   >
@@ -579,7 +579,7 @@ export default function Home() {
                   </span>
 
                   <span
-                    className={`text-xs font-bold leading-4 ${
+                    className={`text-[11px] font-bold leading-4 ${
                       isActive ? "text-white" : "text-gray-400"
                     }`}
                   >
@@ -591,7 +591,7 @@ export default function Home() {
                   </span>
 
                   <span
-                    className={`h-1 w-7 rounded-full transition ${
+                    className={`h-1 w-6 rounded-full transition ${
                       isActive ? "bg-violet-400" : "bg-white/10"
                     }`}
                   />
@@ -643,31 +643,30 @@ export default function Home() {
                   <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-violet-600/[0.10] blur-3xl" />
 
                   <div className="relative z-10">
-                    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] pb-4 sm:mb-7 sm:gap-4 sm:pb-6">
                       <div>
-                        <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
+                        <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.18em] text-violet-400 sm:mb-3 sm:text-xs sm:tracking-[0.25em]">
                           EXPLORE THE COLLECTION
                         </p>
 
-                        <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+                        <h2 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                           Game Library
                         </h2>
 
-                        <p className="mt-3 max-w-xl text-sm leading-6 text-gray-400">
+                        <p className="mt-2 hidden max-w-xl text-sm leading-6 text-gray-400 sm:block">
                           Browse, search and discover thousands of games.
                         </p>
                       </div>
 
-                      <span className="rounded-full border border-violet-500/25 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300 sm:text-sm">
+                      <span className="rounded-full border border-violet-500/25 bg-violet-500/10 px-3 py-1.5 text-[11px] font-semibold text-violet-300 sm:px-4 sm:py-2 sm:text-sm">
                         {games.length} games
                       </span>
                     </div>
 
                     {/* SEARCH BAR */}
-                    <div className="mb-6">
+                    <div className="mb-4 sm:mb-6">
                       <div className="flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/20 transition focus-within:border-violet-400/50 sm:min-h-[58px] sm:flex-row sm:items-stretch">
-                        {/* SEARCH INPUT */}
-                        <div className="flex min-h-[58px] min-w-0 flex-1 items-center gap-3 px-4 sm:px-5">
+                        <div className="flex min-h-[50px] min-w-0 flex-1 items-center gap-3 px-3 sm:min-h-[58px] sm:px-5">
                           <svg
                             className="h-5 w-5 shrink-0 text-violet-400"
                             viewBox="0 0 24 24"
@@ -685,7 +684,7 @@ export default function Home() {
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder="Search games..."
                             aria-label="Search games"
-                            className="h-full min-h-[48px] w-full min-w-0 flex-1 border-0 bg-transparent py-4 text-base text-white shadow-none outline-none placeholder:text-gray-500 focus:border-0 focus:shadow-none focus:outline-none sm:text-sm"
+                            className="h-full min-h-[46px] w-full min-w-0 flex-1 border-0 bg-transparent py-3 text-base text-white shadow-none outline-none placeholder:text-gray-500 focus:border-0 focus:shadow-none focus:outline-none sm:text-sm"
                           />
 
                           {query && (
@@ -702,12 +701,11 @@ export default function Home() {
 
                         <div className="hidden w-px shrink-0 bg-white/10 sm:my-3 sm:block" />
 
-                        {/* FILTER BUTTON */}
                         <button
                           type="button"
                           onClick={openFilters}
                           aria-expanded={filtersOpen}
-                          className={`flex min-h-[48px] shrink-0 items-center justify-center gap-2 border-t border-white/[0.07] px-4 text-sm font-bold transition sm:min-h-0 sm:border-t-0 sm:px-6 ${
+                          className={`flex min-h-[44px] shrink-0 items-center justify-center gap-2 border-t border-white/[0.07] px-4 text-sm font-bold transition sm:min-h-0 sm:border-t-0 sm:px-6 ${
                             filtersOpen || activeFilterCount > 0
                               ? "bg-violet-500/15 text-violet-200"
                               : "text-gray-300 hover:bg-violet-500/10 hover:text-white"
@@ -966,28 +964,28 @@ export default function Home() {
 
                     {/* GAME RESULTS */}
                     {loading ? (
-                      <div className="py-20 text-center text-gray-400">
+                      <div className="py-12 text-center text-gray-400 sm:py-20">
                         <div className="home-loader mx-auto mb-5" />
                         Loading games...
                       </div>
                     ) : games.length === 0 ? (
-                      <div className="rounded-2xl border border-white/10 bg-black/20 py-20 text-center text-gray-400">
+                      <div className="rounded-2xl border border-white/10 bg-black/20 py-16 text-center text-gray-400 sm:py-20">
                         No games found.
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                        <div className="grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 min-[640px]:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                           {games.map((game, index) =>
                             renderGameCard(game, index)
                           )}
                         </div>
 
                         {hasMore && (
-                          <div className="mt-12 flex justify-center">
+                          <div className="mt-8 flex justify-center sm:mt-12">
                             <button
                               onClick={loadMore}
                               disabled={loadingMore}
-                              className="min-h-[48px] rounded-xl border border-violet-500/30 bg-violet-600/15 px-8 py-3.5 text-sm font-bold text-violet-200 transition hover:bg-violet-600/25 disabled:opacity-50"
+                              className="min-h-[48px] rounded-xl border border-violet-500/30 bg-violet-600/15 px-6 py-3 text-sm font-bold text-violet-200 transition hover:bg-violet-600/25 disabled:opacity-50 sm:px-8 sm:py-3.5"
                             >
                               {loadingMore
                                 ? "Loading..."
@@ -1005,12 +1003,12 @@ export default function Home() {
                   <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-amber-400/[0.07] blur-3xl" />
 
                   <div className="relative z-10">
-                    <div className="mb-8 border-b border-white/[0.08] pb-6">
+                    <div className="mb-6 border-b border-white/[0.08] pb-5 sm:mb-8 sm:pb-6">
                       <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300 sm:text-xs sm:tracking-[0.25em]">
                         WEEKLY SPOTLIGHT
                       </p>
 
-                      <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+                      <h2 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                         Game of the Week
                       </h2>
 
@@ -1027,7 +1025,7 @@ export default function Home() {
                         </div>
                       </div>
                     ) : gameOfWeekGames.length > 0 ? (
-                      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
                         {gameOfWeekGames.map((game, index) => {
                           const image = coverUrl(game.cover?.image_id);
 
@@ -1036,7 +1034,7 @@ export default function Home() {
                               key={game.id}
                               to={`/game/${game.id}`}
                               state={{ fromTab: activeIndex }}
-                              className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#100d19] transition duration-300 hover:-translate-y-1 hover:border-amber-300/30"
+                              className="group overflow-hidden rounded-xl border border-white/[0.08] bg-[#100d19] transition duration-300 hover:-translate-y-1 hover:border-amber-300/30 sm:rounded-2xl"
                             >
                               <div className="relative aspect-[3/4] overflow-hidden bg-[#211333]">
                                 {image ? (
@@ -1052,23 +1050,23 @@ export default function Home() {
                                   </div>
                                 )}
 
-                                <div className="absolute left-3 top-3 rounded-lg border border-amber-300/25 bg-black/75 px-3 py-1.5 text-xs font-bold text-amber-200 backdrop-blur-md">
-                                  WEEKLY PICK 0{index + 1}
+                                <div className="absolute left-2 top-2 rounded-md border border-amber-300/25 bg-black/75 px-2 py-1 text-[9px] font-bold text-amber-200 backdrop-blur-md sm:left-3 sm:top-3 sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs">
+                                  PICK 0{index + 1}
                                 </div>
 
                                 {game.total_rating != null && (
-                                  <div className="absolute right-3 top-3 rounded-lg border border-white/10 bg-black/75 px-2.5 py-1.5 text-xs font-bold text-amber-200 backdrop-blur-md">
+                                  <div className="absolute right-2 top-2 rounded-md border border-white/10 bg-black/75 px-2 py-1 text-[10px] font-bold text-amber-200 backdrop-blur-md sm:right-3 sm:top-3 sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs">
                                     ★ {(game.total_rating / 10).toFixed(1)}
                                   </div>
                                 )}
                               </div>
 
-                              <div className="p-5">
-                                <h3 className="text-lg font-bold text-white transition group-hover:text-amber-200">
+                              <div className="p-3 sm:p-5">
+                                <h3 className="text-sm font-bold text-white transition group-hover:text-amber-200 sm:text-lg">
                                   {game.name}
                                 </h3>
 
-                                <p className="mt-2 text-xs text-gray-500">
+                                <p className="mt-2 text-[10px] text-gray-500 sm:text-xs">
                                   {game.first_release_date
                                     ? new Date(
                                         game.first_release_date * 1000
@@ -1076,7 +1074,7 @@ export default function Home() {
                                     : "Release date unavailable"}
                                 </p>
 
-                                <p className="mt-3 line-clamp-3 text-sm leading-6 text-gray-400">
+                                <p className="mt-3 hidden line-clamp-3 text-sm leading-6 text-gray-400 sm:block">
                                   {game.summary ||
                                     game.genres
                                       ?.map((genre) => genre.name)
@@ -1084,7 +1082,7 @@ export default function Home() {
                                     "Discover this week's featured game."}
                                 </p>
 
-                                <div className="mt-5 border-t border-white/[0.06] pt-4 text-xs font-bold text-violet-400 transition group-hover:text-violet-300">
+                                <div className="mt-3 border-t border-white/[0.06] pt-3 text-[10px] font-bold text-violet-400 transition group-hover:text-violet-300 sm:mt-5 sm:pt-4 sm:text-xs">
                                   Discover Game →
                                 </div>
                               </div>
@@ -1105,12 +1103,12 @@ export default function Home() {
                   <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-violet-500/[0.10] blur-3xl" />
 
                   <div className="relative z-10">
-                    <div className="mb-8 border-b border-white/[0.08] pb-6">
+                    <div className="mb-6 border-b border-white/[0.08] pb-5 sm:mb-8 sm:pb-6">
                       <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-400 sm:text-xs sm:tracking-[0.25em]">
                         PERSONALIZED DISCOVERY
                       </p>
 
-                      <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+                      <h2 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                         Games For You
                       </h2>
 
@@ -1120,12 +1118,12 @@ export default function Home() {
                     </div>
 
                     {recommendationsLoading ? (
-                      <div className="py-20 text-center text-sm text-gray-400">
+                      <div className="py-16 text-center text-sm text-gray-400 sm:py-20">
                         <div className="home-loader mx-auto mb-4" />
                         Finding games you might like...
                       </div>
                     ) : recommendations.length > 0 ? (
-                      <div className="space-y-5">
+                      <div className="space-y-4 sm:space-y-5">
                         {recommendations.slice(0, 5).map((game, index) => {
                           const image = coverUrl(game.cover?.image_id);
 
@@ -1145,9 +1143,9 @@ export default function Home() {
                               key={game.id}
                               to={`/game/${game.id}`}
                               state={{ fromTab: activeIndex }}
-                              className="group flex gap-4 overflow-hidden rounded-xl border border-white/[0.08] bg-[#100d19] p-3 transition duration-300 hover:border-violet-400/30 hover:bg-[#171122] sm:gap-6 sm:p-4"
+                              className="group flex gap-3 overflow-hidden rounded-xl border border-white/[0.08] bg-[#100d19] p-2.5 transition duration-300 hover:border-violet-400/30 hover:bg-[#171122] sm:gap-6 sm:p-4"
                             >
-                              <div className="relative aspect-[3/4] w-24 shrink-0 overflow-hidden rounded-lg bg-[#211333] sm:w-32">
+                              <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-lg bg-[#211333] sm:w-32">
                                 {image ? (
                                   <img
                                     src={image}
@@ -1164,7 +1162,7 @@ export default function Home() {
 
                               <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
                                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-400">
+                                  <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-violet-400 sm:text-[10px] sm:tracking-[0.18em]">
                                     RECOMMENDATION 0{index + 1}
                                   </span>
 
@@ -1175,17 +1173,17 @@ export default function Home() {
                                   )}
                                 </div>
 
-                                <h3 className="text-base font-bold text-white transition group-hover:text-violet-300 sm:text-xl">
+                                <h3 className="text-sm font-bold text-white transition group-hover:text-violet-300 sm:text-xl">
                                   {game.name}
                                 </h3>
 
-                                <p className="mt-2 text-xs text-gray-500">
+                                <p className="mt-2 text-[10px] text-gray-500 sm:text-xs">
                                   {genres.length > 0
                                     ? genres.join(" • ")
                                     : "Discover a new adventure"}
                                 </p>
 
-                                <div className="mt-3 rounded-lg border border-violet-400/10 bg-violet-500/[0.06] p-3 sm:mt-4">
+                                <div className="mt-2 hidden rounded-lg border border-violet-400/10 bg-violet-500/[0.06] p-3 sm:mt-4 sm:block">
                                   <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
                                     Why we picked this game
                                   </p>
@@ -1195,7 +1193,7 @@ export default function Home() {
                                   </p>
                                 </div>
 
-                                <span className="mt-3 text-xs font-semibold text-violet-400 transition group-hover:text-violet-300">
+                                <span className="mt-2 text-[10px] font-semibold text-violet-400 transition group-hover:text-violet-300 sm:mt-3 sm:text-xs">
                                   Discover Game →
                                 </span>
                               </div>

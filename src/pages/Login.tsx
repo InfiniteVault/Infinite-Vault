@@ -38,7 +38,7 @@ export default function Login({ embedded = false, onBack }: LoginProps) {
       if (error) {
         setError(error.message);
       } else {
-        navigate("/recherche");
+        navigate("/");
       }
 
       return;
@@ -60,7 +60,7 @@ export default function Login({ embedded = false, onBack }: LoginProps) {
     if (error) {
       setError(error.message);
     } else if (data.session) {
-      navigate("/recherche");
+      navigate("/");
     } else {
       setInfo(
         "Compte créé. Vérifie ta boîte mail si une confirmation est demandée."
@@ -144,7 +144,7 @@ export default function Login({ embedded = false, onBack }: LoginProps) {
           <button
             type="button"
             className="iv-login-main-button"
-            onClick={() => navigate("/recherche")}
+            onClick={() => navigate("/")}
           >
             <span>CONTINUER</span>
             <span className="iv-button-arrow">↗</span>

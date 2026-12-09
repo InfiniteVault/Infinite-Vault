@@ -55,7 +55,6 @@ export default function Library() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("Tous");
   const [sort, setSort] = useState("title");
-  const [removingGameId, setRemovingGameId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -133,49 +132,6 @@ export default function Library() {
   useEffect(() => {
     load();
   }, []);
-
-  async function removeGame(game: Game) {
-    const confirmed = window.confirm(
-      `Are you sure you want to remove "${game.title}" from your library?`
-    );
-
-    if (!confirmed) return;
-
-    setRemovingGameId(game.id);
-    setError("");
-
-    try {
-      const { data: auth, error: authError } =
-        await supabase.auth.getUser();
-
-      if (authError) throw authError;
-
-      if (!auth.user) {
-        throw new Error("You must be logged in to remove a game.");
-      }
-
-      const { error: deleteError } = await supabase
-        .from("user_games")
-        .delete()
-        .eq("user_id", auth.user.id)
-        .eq("game_id", game.id);
-
-      if (deleteError) throw deleteError;
-
-      setGames((currentGames) =>
-        currentGames.filter((item) => item.id !== game.id)
-      );
-    } catch (error) {
-      console.error("Remove game error:", error);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Unable to remove this game from your library."
-      );
-    } finally {
-      setRemovingGameId(null);
-    }
-  }
 
   const visible = useMemo(() => {
     let result = [...games];
@@ -376,19 +332,6 @@ export default function Library() {
                     </div>
                   </div>
                 </Link>
-
-                <div className="px-3 pb-3">
-                  <button
-                    type="button"
-                    onClick={() => removeGame(game)}
-                    disabled={removingGameId === game.id}
-                    className="w-full rounded-lg border border-red-900/70 bg-red-950/40 px-3 py-2.5 text-xs font-semibold text-red-300 transition hover:border-red-500 hover:bg-red-900/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {removingGameId === game.id
-                      ? "Removing..."
-                      : "✕ Remove from Library"}
-                  </button>
-                </div>
               </div>
             ))}
           </div>

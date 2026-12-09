@@ -1720,6 +1720,255 @@ export default function Navbar() {
             }
           }
 
+
+          /* Mobile-first refinements */
+          @media (max-width: 560px) {
+            .nv-minimal-inner {
+              width: 100%;
+              box-sizing: border-box;
+              column-gap: 8px;
+              row-gap: 8px;
+              padding-left: max(12px, env(safe-area-inset-left));
+              padding-right: max(12px, env(safe-area-inset-right));
+            }
+
+            .nv-brand {
+              min-width: 0;
+              flex: 1 1 auto;
+              gap: 8px;
+            }
+
+            .nv-logo-wrap {
+              flex: 0 0 auto;
+            }
+
+            .nv-brand-text {
+              min-width: 0;
+            }
+
+            .nv-brand-name {
+              font-size: clamp(10px, 3.2vw, 13px);
+              letter-spacing: 1.4px;
+              white-space: nowrap;
+            }
+
+            .nv-minimal-actions {
+              flex: 0 0 auto;
+              gap: 8px;
+            }
+
+            .nv-action-button {
+              width: 42px;
+              height: 42px;
+              min-width: 42px;
+              min-height: 42px;
+              border-radius: 12px;
+              -webkit-tap-highlight-color: transparent;
+            }
+
+            .nv-icon-navigation {
+              width: 100%;
+              box-sizing: border-box;
+              gap: 4px;
+              padding: 9px 0 2px;
+              margin-top: 2px;
+            }
+
+            .nv-icon-link {
+              flex: 1 1 0;
+              min-width: 0;
+              min-height: 44px;
+              width: auto;
+              border-radius: 11px;
+              -webkit-tap-highlight-color: transparent;
+            }
+
+            .nv-icon-link svg {
+              width: 22px;
+              height: 22px;
+            }
+
+            .nv-icon-link.active::after {
+              bottom: -2px;
+            }
+
+            .nv-icon-link::before {
+              display: none;
+            }
+
+            .nv-notification-dropdown {
+              position: fixed;
+              top: calc(var(--nv-header-bottom, 112px) + env(safe-area-inset-top));
+              left: 12px;
+              right: 12px;
+              width: auto;
+              max-width: none;
+              max-height: calc(100dvh - 132px - env(safe-area-inset-bottom));
+              border-radius: 14px;
+            }
+
+            .nv-notification-list {
+              max-height: min(58dvh, 440px);
+              overscroll-behavior: contain;
+              -webkit-overflow-scrolling: touch;
+            }
+
+            .nv-notification-item {
+              padding: 14px 13px;
+              gap: 12px;
+            }
+
+            .nv-notification-content strong {
+              font-size: 13px;
+              line-height: 1.35;
+            }
+
+            .nv-notification-content span {
+              font-size: 12px;
+              overflow-wrap: anywhere;
+            }
+
+            .nv-friend-request-actions {
+              gap: 10px;
+            }
+
+            .nv-friend-request-button {
+              min-width: 0;
+              min-height: 42px;
+              flex: 1 1 0;
+              padding: 9px 12px;
+              font-size: 12px;
+            }
+
+            .nv-mark-all,
+            .nv-view-requests {
+              min-height: 40px;
+              padding: 8px 4px;
+            }
+
+            .nv-profile-screen {
+              min-height: 100%;
+              padding-top: max(28px, env(safe-area-inset-top));
+              padding-bottom: max(24px, env(safe-area-inset-bottom));
+            }
+
+            .nv-profile-close {
+              top: max(28px, env(safe-area-inset-top));
+              right: max(28px, env(safe-area-inset-right));
+              width: 44px;
+              height: 44px;
+            }
+
+            .nv-profile-screen-content {
+              padding: 28px 8px;
+            }
+
+            .nv-profile-screen-content h1 {
+              font-size: clamp(27px, 8vw, 38px);
+              line-height: 1.2;
+              overflow-wrap: anywhere;
+            }
+
+            .nv-profile-signin {
+              width: min(100%, 300px);
+              min-height: 52px;
+            }
+
+            .nv-achievement-toast {
+              top: max(12px, env(safe-area-inset-top));
+              width: calc(100vw - 24px);
+              gap: 11px;
+              padding: 14px;
+            }
+
+            .nv-toast-icon {
+              font-size: 30px;
+            }
+
+            .nv-toast-content strong {
+              font-size: 13px;
+              overflow-wrap: anywhere;
+            }
+
+            .nv-toast-content span {
+              line-height: 1.4;
+              overflow-wrap: anywhere;
+            }
+          }
+
+          @media (max-width: 380px) {
+            .nv-logo-wrap :is(svg, img) {
+              max-width: 36px;
+              max-height: 36px;
+            }
+
+            .nv-brand-name {
+              font-size: 9px;
+              letter-spacing: 1px;
+            }
+
+            .nv-icon-navigation {
+              gap: 1px;
+            }
+
+            .nv-icon-link {
+              min-height: 42px;
+            }
+
+            .nv-icon-link svg {
+              width: 20px;
+              height: 20px;
+            }
+
+            .nv-dropdown-header {
+              padding: 13px;
+            }
+          }
+
+          @media (max-width: 560px) and (max-height: 650px) {
+            .nv-profile-screen {
+              justify-content: flex-start;
+              overflow-y: auto;
+            }
+
+            .nv-profile-screen-content {
+              margin: 18px auto;
+              padding: 18px 8px;
+            }
+
+            .nv-profile-emblem {
+              transform: scale(.72);
+              margin-bottom: 0;
+            }
+
+            .nv-profile-eyebrow {
+              margin-bottom: 12px;
+              letter-spacing: 3px;
+            }
+
+            .nv-profile-description {
+              margin-bottom: 22px;
+              line-height: 1.7;
+            }
+
+            .nv-profile-screen-footer {
+              padding-bottom: 4px;
+            }
+          }
+
+          @media (hover: none) {
+            .nv-icon-link:hover,
+            .nv-action-button:hover {
+              transform: none;
+            }
+
+            .nv-icon-link:active,
+            .nv-action-button:active,
+            .nv-friend-request-button:active {
+              opacity: .78;
+            }
+          }
+
           @media (prefers-reduced-motion: reduce) {
             .nv-profile-overlay,
             .nv-profile-screen,

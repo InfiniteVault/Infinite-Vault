@@ -1,3 +1,4 @@
+
 import { supabase } from "./supabase";
 
 export interface IgdbGame {
@@ -23,6 +24,7 @@ export interface IgdbGame {
 export interface IgdbFilterOption {
   id: number;
   name: string;
+  count?: number;
 }
 
 export interface IgdbSearchFilters {
@@ -59,9 +61,22 @@ export async function getSearchFilterOptions(): Promise<IgdbFilterOptions> {
   if (error) throw new Error(error.message);
   if (data?.error) throw new Error(String(data.error));
 
+  const sortByPopularity = (options: IgdbFilterOption[]) =>
+    [...options].sort((a, b) => {
+      const countDifference = (b.count ?? 0) - (a.count ?? 0);
+
+      if (countDifference !== 0) return countDifference;
+
+      return a.name.localeCompare(b.name);
+    });
+
   return {
-    platforms: Array.isArray(data?.platforms) ? data.platforms : [],
-    genres: Array.isArray(data?.genres) ? data.genres : [],
+    platforms: sortByPopularity(
+      Array.isArray(data?.platforms) ? data.platforms : []
+    ),
+    genres: sortByPopularity(
+      Array.isArray(data?.genres) ? data.genres : []
+    ),
   };
 }
 

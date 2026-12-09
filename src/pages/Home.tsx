@@ -60,6 +60,16 @@ function getWeeklyGames(games: IgdbGame[]) {
   );
 }
 
+function sortFilterOptions(options: IgdbFilterOption[]) {
+  return [...options].sort((a, b) => {
+    const difference = (b.count ?? 0) - (a.count ?? 0);
+
+    if (difference !== 0) return difference;
+
+    return a.name.localeCompare(b.name);
+  });
+}
+
 export default function Home() {
   const location = useLocation();
 
@@ -121,8 +131,8 @@ export default function Home() {
 
         if (active) {
           setFilterOptions({
-            platforms: options.platforms ?? [],
-            genres: options.genres ?? [],
+            platforms: sortFilterOptions(options.platforms ?? []),
+            genres: sortFilterOptions(options.genres ?? []),
           });
         }
       } catch (error) {
@@ -382,8 +392,11 @@ export default function Home() {
   }
 
   function openFilters() {
-    setDraftPlatformIds(activePlatformIds);
-    setDraftGenreIds(activeGenreIds);
+    if (!filtersOpen) {
+      setDraftPlatformIds(activePlatformIds);
+      setDraftGenreIds(activeGenreIds);
+    }
+
     setFiltersOpen((previous) => !previous);
   }
 
@@ -594,10 +607,10 @@ export default function Home() {
                       </span>
                     </div>
 
-                    {/* SEARCH BAR + FILTER BUTTON */}
+                    {/* SEARCH BAR WITH FILTER BUTTON INSIDE */}
                     <div className="mb-5">
-                      <div className="flex items-center gap-2">
-                        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-4 transition focus-within:border-violet-400/50 sm:px-5">
+                      <div className="flex min-h-[58px] items-stretch overflow-hidden rounded-xl border border-white/10 bg-black/20 transition focus-within:border-violet-400/50">
+                        <div className="flex min-w-0 flex-1 items-center gap-3 px-4 sm:px-5">
                           <svg
                             className="h-5 w-5 shrink-0 text-violet-400"
                             viewBox="0 0 24 24"
@@ -614,7 +627,7 @@ export default function Home() {
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder="Search a game, a title, an adventure..."
-                            className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-white shadow-none outline-none focus:border-0 focus:shadow-none sm:text-base"
+                            className="h-full w-full min-w-0 border-0 bg-transparent py-4 text-sm text-white shadow-none outline-none focus:border-0 focus:shadow-none focus:outline-none sm:text-base"
                           />
 
                           {query && (
@@ -622,21 +635,23 @@ export default function Home() {
                               type="button"
                               onClick={() => setQuery("")}
                               aria-label="Clear search"
-                              className="shrink-0 text-sm text-gray-400 transition hover:text-white"
+                              className="shrink-0 px-1 text-sm text-gray-400 transition hover:text-white"
                             >
                               ✕
                             </button>
                           )}
                         </div>
 
+                        <div className="my-3 w-px shrink-0 bg-white/10" />
+
                         <button
                           type="button"
                           onClick={openFilters}
                           aria-expanded={filtersOpen}
-                          className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-4 text-sm font-bold transition sm:px-5 ${
+                          className={`flex shrink-0 items-center justify-center gap-2 px-4 text-sm font-bold transition sm:px-6 ${
                             filtersOpen || activeFilterCount > 0
-                              ? "border-violet-400/50 bg-violet-500/15 text-violet-200"
-                              : "border-white/10 bg-black/20 text-gray-300 hover:border-violet-400/40 hover:bg-violet-500/10 hover:text-white"
+                              ? "bg-violet-500/15 text-violet-200"
+                              : "text-gray-300 hover:bg-violet-500/10 hover:text-white"
                           }`}
                         >
                           <svg
@@ -709,19 +724,25 @@ export default function Home() {
                                     filterOptions.platforms.map((platform) => (
                                       <label
                                         key={platform.id}
-                                        className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-gray-300 transition hover:bg-white/[0.05] hover:text-white"
+                                        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-gray-300 transition hover:bg-white/[0.05] hover:text-white"
                                       >
-                                        <input
-                                          type="checkbox"
-                                          checked={draftPlatformIds.includes(
-                                            platform.id
-                                          )}
-                                          onChange={() =>
-                                            togglePlatform(platform.id)
-                                          }
-                                          className="h-4 w-4 rounded border-gray-600 bg-[#171122] accent-violet-500"
-                                        />
-                                        <span>{platform.name}</span>
+                                        <span className="flex min-w-0 items-center gap-3">
+                                          <input
+                                            type="checkbox"
+                                            checked={draftPlatformIds.includes(
+                                              platform.id
+                                            )}
+                                            onChange={() =>
+                                              togglePlatform(platform.id)
+                                            }
+                                            className="h-4 w-4 shrink-0 rounded border-gray-600 bg-[#171122] accent-violet-500"
+                                          />
+                                          <span>{platform.name}</span>
+                                        </span>
+
+                                        <span className="shrink-0 text-xs tabular-nums text-gray-500">
+                                          {platform.count ?? 0}
+                                        </span>
                                       </label>
                                     ))
                                   ) : (
@@ -748,19 +769,25 @@ export default function Home() {
                                     filterOptions.genres.map((genre) => (
                                       <label
                                         key={genre.id}
-                                        className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-gray-300 transition hover:bg-white/[0.05] hover:text-white"
+                                        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-gray-300 transition hover:bg-white/[0.05] hover:text-white"
                                       >
-                                        <input
-                                          type="checkbox"
-                                          checked={draftGenreIds.includes(
-                                            genre.id
-                                          )}
-                                          onChange={() =>
-                                            toggleGenre(genre.id)
-                                          }
-                                          className="h-4 w-4 rounded border-gray-600 bg-[#171122] accent-violet-500"
-                                        />
-                                        <span>{genre.name}</span>
+                                        <span className="flex min-w-0 items-center gap-3">
+                                          <input
+                                            type="checkbox"
+                                            checked={draftGenreIds.includes(
+                                              genre.id
+                                            )}
+                                            onChange={() =>
+                                              toggleGenre(genre.id)
+                                            }
+                                            className="h-4 w-4 shrink-0 rounded border-gray-600 bg-[#171122] accent-violet-500"
+                                          />
+                                          <span>{genre.name}</span>
+                                        </span>
+
+                                        <span className="shrink-0 text-xs tabular-nums text-gray-500">
+                                          {genre.count ?? 0}
+                                        </span>
                                       </label>
                                     ))
                                   ) : (

@@ -688,9 +688,17 @@ export default function Game() {
 
   const cover = coverUrl(game.cover?.image_id);
   const trailer = trailerUrl(game.videos);
+  const igdbRating = game.total_rating != null
+    ? game.total_rating / 10
+    : null;
+
+  const igdbRatingColor =
+    igdbRating !== null && (igdbRating <= 5 || igdbRating > 9)
+      ? "text-[#d8ba82]"
+      : "text-purple-300";
 
   return (
-    <main className="min-h-screen bg-[#090810] text-white">
+    <main className="vault-page min-h-screen bg-[#090810] text-white">
       <style>{`
         @keyframes vault-orbit {
           from { transform: rotate(0deg); }
@@ -768,80 +776,159 @@ export default function Game() {
           animation: remove-modal-enter 0.25s ease-out both;
         }
 
-        .review-panel {
-          background:
-            radial-gradient(ellipse at top left, rgba(118, 82, 168, 0.10), transparent 48%),
-            linear-gradient(145deg, #15111d 0%, #100d16 55%, #0d0b12 100%);
-          border: 1px solid rgba(198, 165, 104, 0.22);
-          box-shadow: 0 18px 55px rgba(0, 0, 0, 0.22);
+        /*
+         * Infinite Vault visual identity:
+         * deep purple surfaces with consistent gold detailing.
+         */
+        .vault-page {
+          --vault-gold: #c6a568;
+          --vault-gold-light: #e8d5a5;
+          --vault-purple: #7652a8;
+          --vault-purple-light: #b99adf;
         }
 
-        .review-card {
+        .vault-page [class*="border-purple-"],
+        .vault-page [class*="border-violet-"] {
+          border-color: rgba(198, 165, 104, 0.32);
+        }
+
+        .vault-page [class*="hover:border-purple-"]:hover,
+        .vault-page [class*="hover:border-violet-"]:hover {
+          border-color: rgba(232, 213, 165, 0.75);
+        }
+
+        .vault-page input:focus,
+        .vault-page select:focus,
+        .vault-page textarea:focus {
+          border-color: var(--vault-gold) !important;
+          box-shadow: 0 0 0 3px rgba(198, 165, 104, 0.10);
+        }
+
+        .vault-page .review-panel {
           background:
-            linear-gradient(145deg, rgba(27, 21, 36, 0.96), rgba(15, 12, 21, 0.98));
-          border: 1px solid rgba(118, 82, 168, 0.25);
+            radial-gradient(ellipse at top left, rgba(118, 82, 168, 0.14), transparent 48%),
+            linear-gradient(145deg, #191326 0%, #120e1b 55%, #0d0b12 100%);
+          border: 1px solid rgba(198, 165, 104, 0.30);
+          box-shadow:
+            0 18px 55px rgba(0, 0, 0, 0.22),
+            inset 0 1px 0 rgba(232, 213, 165, 0.04);
+        }
+
+        .vault-page .review-card {
+          background:
+            linear-gradient(145deg, rgba(31, 23, 43, 0.97), rgba(15, 12, 21, 0.98));
+          border: 1px solid rgba(198, 165, 104, 0.22);
           box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
           transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
         }
 
-        .review-card:hover {
-          border-color: rgba(198, 165, 104, 0.42);
-          box-shadow: 0 16px 42px rgba(0, 0, 0, 0.28), 0 0 24px rgba(118, 82, 168, 0.07);
+        .vault-page .review-card:hover {
+          border-color: rgba(232, 213, 165, 0.58);
+          box-shadow:
+            0 16px 42px rgba(0, 0, 0, 0.28),
+            0 0 24px rgba(118, 82, 168, 0.09);
         }
 
-        .review-input {
+        .vault-page .review-input {
           background: #090810;
-          border: 1px solid rgba(118, 82, 168, 0.42);
+          border: 1px solid rgba(198, 165, 104, 0.28);
           color: #f5f0e8;
           transition: border-color 180ms ease, box-shadow 180ms ease;
         }
 
-        .review-input::placeholder {
+        .vault-page .review-input::placeholder {
           color: rgba(190, 184, 201, 0.42);
         }
 
-        .review-input:focus {
+        .vault-page .review-input:focus {
           outline: none;
           border-color: #c6a568;
           box-shadow: 0 0 0 3px rgba(198, 165, 104, 0.10);
         }
 
-        .review-gold-button {
+        .vault-page .review-gold-button {
           background: linear-gradient(135deg, #d9bd83, #b58d4e);
           color: #100d14;
           box-shadow: 0 5px 18px rgba(198, 165, 104, 0.13);
           transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
         }
 
-        .review-gold-button:hover:not(:disabled) {
+        .vault-page .review-gold-button:hover:not(:disabled) {
           filter: brightness(1.08);
           transform: translateY(-1px);
           box-shadow: 0 8px 24px rgba(198, 165, 104, 0.22);
         }
 
-        .review-gold-button:disabled {
+        .vault-page .review-gold-button:disabled {
           opacity: 0.45;
           cursor: not-allowed;
         }
 
-        .review-purple-button {
-          background: rgba(118, 82, 168, 0.16);
-          border: 1px solid rgba(151, 117, 196, 0.35);
+        .vault-page .review-purple-button {
+          background: rgba(118, 82, 168, 0.18);
+          border: 1px solid rgba(198, 165, 104, 0.30);
           color: #d7c3f1;
           transition: background 180ms ease, border-color 180ms ease;
         }
 
-        .review-purple-button:hover:not(:disabled) {
-          background: rgba(118, 82, 168, 0.28);
-          border-color: rgba(198, 165, 104, 0.48);
+        .vault-page .review-purple-button:hover:not(:disabled) {
+          background: rgba(118, 82, 168, 0.30);
+          border-color: rgba(232, 213, 165, 0.65);
         }
 
-        .review-divider {
-          border-color: rgba(198, 165, 104, 0.14);
+        .vault-page .review-divider {
+          border-color: rgba(198, 165, 104, 0.18);
+        }
+
+        .vault-page .vault-private-panel {
+          background:
+            radial-gradient(ellipse at top left, rgba(118, 82, 168, 0.16), transparent 55%),
+            linear-gradient(145deg, #1b1427 0%, #15101f 60%, #100d18 100%);
+          border: 1px solid rgba(198, 165, 104, 0.38);
+          box-shadow:
+            0 18px 50px rgba(0, 0, 0, 0.25),
+            inset 0 1px 0 rgba(232, 213, 165, 0.05);
+        }
+
+        .vault-page .vault-statistics-panel {
+          border-color: rgba(198, 165, 104, 0.32);
+          background:
+            radial-gradient(ellipse at center, rgba(118, 82, 168, 0.18), transparent 68%),
+            linear-gradient(145deg, #171122, #0e0b16);
+          box-shadow:
+            inset 0 1px 0 rgba(232, 213, 165, 0.04),
+            0 18px 50px rgba(0, 0, 0, 0.22);
+        }
+
+        .vault-page .vault-library-button {
+          border-color: rgba(198, 165, 104, 0.42);
+          background: rgba(118, 82, 168, 0.18);
+          color: #e0d0f5;
+          box-shadow: inset 0 1px 0 rgba(232, 213, 165, 0.04);
+        }
+
+        .vault-page .vault-library-button:hover {
+          border-color: rgba(232, 213, 165, 0.85);
+          background: rgba(118, 82, 168, 0.30);
+          color: #f3e7d0;
+          box-shadow: 0 0 22px rgba(198, 165, 104, 0.10);
+        }
+
+        .vault-page .vault-add-button {
+          border: 1px solid rgba(198, 165, 104, 0.48);
+          background: linear-gradient(135deg, #7652a8, #503675);
+          color: #f5edff;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+        }
+
+        .vault-page .vault-add-button:hover:not(:disabled) {
+          border-color: rgba(232, 213, 165, 0.85);
+          background: linear-gradient(135deg, #8965b8, #624486);
+          box-shadow: 0 8px 24px rgba(198, 165, 104, 0.12);
         }
 
         @media (max-width: 640px) {
-          .review-card:hover {
+          .vault-page .review-card:hover {
             transform: none;
           }
         }
@@ -886,14 +973,14 @@ export default function Game() {
           </svg>
         </Link>
 
-        {/* Game header: cover on the left, information on the right */}
+        {/* Game header */}
         <section className="grid grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-start">
           <div className="min-w-0">
             {cover && (
               <img
                 src={cover}
                 alt={game.name}
-                className="w-full aspect-[3/4] object-cover rounded-xl md:rounded-2xl shadow-2xl shadow-purple-950/40"
+                className="w-full aspect-[3/4] object-cover rounded-xl md:rounded-2xl border border-[#c6a568]/30 shadow-2xl shadow-purple-950/40"
               />
             )}
 
@@ -901,7 +988,7 @@ export default function Game() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 sm:mt-5">
                 <Link
                   to="/library"
-                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-600/15 hover:bg-purple-600/30 hover:border-purple-300/60 px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold text-purple-200 transition-all duration-200"
+                  className="vault-library-button min-w-0 flex items-center justify-center gap-2 rounded-xl border px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold transition-all duration-200"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -946,14 +1033,14 @@ export default function Game() {
                 <button
                   onClick={addToLibrary}
                   disabled={saving}
-                  className="w-full mt-3 sm:mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-2 sm:px-5 py-2 sm:py-3 text-xs sm:text-base font-semibold transition-colors"
+                  className="vault-add-button w-full mt-3 sm:mt-5 rounded-xl disabled:opacity-50 px-2 sm:px-5 py-2 sm:py-3 text-xs sm:text-base font-semibold transition-all duration-200"
                 >
                   {saving ? "Adding..." : "＋ Add to my library"}
                 </button>
 
                 <Link
                   to="/library"
-                  className="block text-center mt-2 sm:mt-3 text-xs sm:text-base text-purple-300 hover:text-white"
+                  className="block text-center mt-2 sm:mt-3 text-xs sm:text-base text-purple-300 hover:text-[#e8d5a5] transition-colors"
                 >
                   View my library →
                 </Link>
@@ -979,7 +1066,7 @@ export default function Game() {
               {game.genres?.map((genre) => (
                 <span
                   key={genre.name}
-                  className="bg-purple-950 border border-purple-800 rounded-full px-2 sm:px-3 py-1 text-[10px] sm:text-sm"
+                  className="bg-purple-950/80 border border-purple-800 rounded-full px-2 sm:px-3 py-1 text-[10px] sm:text-sm text-purple-100 shadow-[inset_0_1px_0_rgba(232,213,165,0.04)]"
                 >
                   {genre.name}
                 </span>
@@ -994,27 +1081,27 @@ export default function Game() {
               {game.platforms?.map((platform) => (
                 <span
                   key={platform.name}
-                  className="bg-white/10 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-sm text-gray-300"
+                  className="bg-white/[0.06] border border-[#c6a568]/20 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-sm text-gray-300"
                 >
                   {platform.name}
                 </span>
               ))}
             </div>
 
-            {game.total_rating != null && (
+            {igdbRating !== null && (
               <div className="mb-2 sm:mb-4">
                 <p className="text-gray-400 text-xs sm:text-sm">
                   IGDB Rating
                 </p>
-                <p className="text-2xl sm:text-3xl font-bold text-purple-300">
-                  {(game.total_rating / 10).toFixed(1)}/10
+                <p className={`text-2xl sm:text-3xl font-bold ${igdbRatingColor}`}>
+                  {igdbRating.toFixed(1)}/10
                 </p>
               </div>
             )}
           </div>
         </section>
 
-        {/* Description now spans the full content width */}
+        {/* Description */}
         <section className="mt-6 sm:mt-8">
           <h2 className="text-xl font-semibold mb-2">
             Description
@@ -1025,14 +1112,14 @@ export default function Game() {
           </p>
         </section>
 
-        {/* Trailer appears after the full-width description */}
+        {/* Trailer */}
         {trailer && (
           <section className="mt-10 sm:mt-14">
             <h2 className="text-2xl font-bold mb-5">
               Trailer
             </h2>
 
-            <div className="aspect-video overflow-hidden rounded-2xl border border-purple-900">
+            <div className="aspect-video overflow-hidden rounded-2xl border border-[#c6a568]/30 shadow-[0_12px_40px_rgba(0,0,0,0.25)]">
               <iframe
                 src={trailer}
                 title={`${game.name} trailer`}
@@ -1048,7 +1135,7 @@ export default function Game() {
           <section className="grid md:grid-cols-2 gap-6 mt-10 items-stretch">
             <form
               onSubmit={savePrivateDetails}
-              className="bg-[#171322] border border-[#c6a568]/30 rounded-2xl p-5 md:p-6"
+              className="vault-private-panel rounded-2xl p-5 md:p-6"
             >
               <div className="mb-5">
                 <p className="text-[#c6a568] text-xs uppercase tracking-[0.2em] mb-2">
@@ -1142,7 +1229,7 @@ export default function Game() {
               <button
                 type="submit"
                 disabled={savingPrivate}
-                className="w-full rounded-xl bg-[#c6a568] hover:bg-[#d8ba82] disabled:opacity-50 text-[#090810] px-5 py-3 font-bold transition-colors"
+                className="w-full rounded-xl bg-[#7652a8] hover:bg-[#8965b8] border border-[#c6a568]/50 hover:border-[#e8d5a5]/80 disabled:opacity-50 text-white px-5 py-3 font-bold transition-all shadow-[0_5px_18px_rgba(0,0,0,0.18)]"
               >
                 {savingPrivate
                   ? "Saving..."
@@ -1150,29 +1237,29 @@ export default function Game() {
               </button>
             </form>
 
-            <div className="relative min-h-[480px] overflow-hidden rounded-2xl border border-purple-500/20 bg-[#100d1c] flex items-center justify-center">
+            <div className="vault-statistics-panel relative min-h-[480px] overflow-hidden rounded-2xl border flex items-center justify-center">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(124,58,237,0.18),transparent_65%)]" />
 
               <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-purple-700/10 blur-3xl vault-glow" />
               <div className="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-[#c6a568]/10 blur-3xl vault-glow" />
 
               <div className="absolute top-5 left-0 right-0 text-center z-20">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-purple-200/50">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#d8ba82]/70">
                   Click the vault to view your statistics
                 </p>
               </div>
 
               <div className="relative w-72 h-72 max-w-[85%] flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border border-purple-400/10 vault-pulse" />
+                <div className="absolute inset-0 rounded-full border border-[#c6a568]/20 vault-pulse" />
 
-                <div className="absolute inset-4 rounded-full border border-dashed border-purple-400/20 vault-orbit" />
+                <div className="absolute inset-4 rounded-full border border-dashed border-[#c6a568]/25 vault-orbit" />
 
-                <div className="absolute inset-9 rounded-full border border-[#c6a568]/25 vault-orbit-reverse">
+                <div className="absolute inset-9 rounded-full border border-[#c6a568]/35 vault-orbit-reverse">
                   <span className="absolute -top-1 left-1/2 w-2 h-2 rounded-full bg-[#e8d5a5] shadow-[0_0_14px_rgba(232,213,165,0.9)]" />
                 </div>
 
-                <div className="absolute inset-16 rounded-full border border-purple-300/20 vault-orbit">
-                  <span className="absolute top-1/2 -right-1 w-2 h-2 rounded-full bg-purple-300 shadow-[0_0_14px_rgba(192,132,252,0.9)]" />
+                <div className="absolute inset-16 rounded-full border border-purple-300/25 vault-orbit">
+                  <span className="absolute top-1/2 -right-1 w-2 h-2 rounded-full bg-[#d8ba82] shadow-[0_0_14px_rgba(198,165,104,0.9)]" />
                 </div>
 
                 <div className="absolute w-36 h-36 rounded-full bg-purple-600/10 blur-2xl vault-pulse" />
@@ -1190,7 +1277,7 @@ export default function Game() {
                       behavior: "instant",
                     });
                   }}
-                  className="relative z-10 w-24 h-24 rounded-3xl border border-[#c6a568]/40 bg-gradient-to-br from-[#292039] to-[#100d1c] shadow-[0_0_45px_rgba(139,92,246,0.22)] flex items-center justify-center vault-pulse cursor-pointer transition-all duration-300 hover:border-[#e8d5a5]/80 hover:shadow-[0_0_65px_rgba(198,165,104,0.4)] hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d5a5] focus-visible:ring-offset-4 focus-visible:ring-offset-[#100d1c]"
+                  className="relative z-10 w-24 h-24 rounded-3xl border border-[#c6a568]/55 bg-gradient-to-br from-[#302344] to-[#100d1c] shadow-[0_0_45px_rgba(139,92,246,0.22)] flex items-center justify-center vault-pulse cursor-pointer transition-all duration-300 hover:border-[#e8d5a5] hover:shadow-[0_0_65px_rgba(198,165,104,0.4)] hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d5a5] focus-visible:ring-offset-4 focus-visible:ring-offset-[#100d1c]"
                 >
                   <svg
                     viewBox="0 0 64 64"
@@ -1225,30 +1312,30 @@ export default function Game() {
                   </svg>
                 </Link>
 
-                <span className="absolute top-8 left-10 w-1.5 h-1.5 rounded-full bg-purple-300 vault-float pointer-events-none" />
+                <span className="absolute top-8 left-10 w-1.5 h-1.5 rounded-full bg-[#d8ba82] vault-float pointer-events-none" />
                 <span className="absolute bottom-12 right-8 w-2 h-2 rounded-full bg-[#d8ba82] vault-float pointer-events-none" style={{ animationDelay: "1s" }} />
                 <span className="absolute top-16 right-5 w-1 h-1 rounded-full bg-purple-200 vault-float pointer-events-none" style={{ animationDelay: "2s" }} />
-                <span className="absolute bottom-7 left-16 w-1.5 h-1.5 rounded-full bg-purple-400 vault-float pointer-events-none" style={{ animationDelay: "0.5s" }} />
+                <span className="absolute bottom-7 left-16 w-1.5 h-1.5 rounded-full bg-[#d8ba82] vault-float pointer-events-none" style={{ animationDelay: "0.5s" }} />
                 <span className="absolute top-1/2 left-0 w-1 h-1 rounded-full bg-[#d8ba82] vault-float pointer-events-none" style={{ animationDelay: "1.5s" }} />
               </div>
 
               <div className="absolute bottom-8 left-0 right-0 text-center">
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568] shadow-[0_0_8px_rgba(198,165,104,0.8)]" />
-                  <p className="text-[10px] uppercase tracking-[0.35em] text-[#c6a568]/80">
+                  <p className="text-[10px] uppercase tracking-[0.35em] text-[#c6a568]/90">
                     Infinite Vault
                   </p>
                   <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568] shadow-[0_0_8px_rgba(198,165,104,0.8)]" />
                 </div>
-                <p className="text-xs text-purple-200/40 tracking-[0.2em] uppercase">
+                <p className="text-xs text-purple-200/50 tracking-[0.2em] uppercase">
                   Your gaming universe
                 </p>
               </div>
 
-              <div className="absolute top-5 left-5 w-8 h-8 border-t border-l border-purple-400/30 rounded-tl-lg" />
-              <div className="absolute top-5 right-5 w-8 h-8 border-t border-r border-purple-400/30 rounded-tr-lg" />
-              <div className="absolute bottom-5 left-5 w-8 h-8 border-b border-l border-purple-400/30 rounded-bl-lg" />
-              <div className="absolute bottom-5 right-5 w-8 h-8 border-b border-r border-purple-400/30 rounded-br-lg" />
+              <div className="absolute top-5 left-5 w-8 h-8 border-t border-l border-[#c6a568]/40 rounded-tl-lg" />
+              <div className="absolute top-5 right-5 w-8 h-8 border-t border-r border-[#c6a568]/40 rounded-tr-lg" />
+              <div className="absolute bottom-5 left-5 w-8 h-8 border-b border-l border-[#c6a568]/40 rounded-bl-lg" />
+              <div className="absolute bottom-5 right-5 w-8 h-8 border-b border-r border-[#c6a568]/40 rounded-br-lg" />
             </div>
           </section>
         )}
@@ -1274,7 +1361,6 @@ export default function Game() {
             </div>
           </div>
 
-          {/* Average rating: hidden until at least one review exists */}
           {reviews.length > 0 && (
             <div className="review-panel relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 mb-8">
               <div className="absolute -top-20 -right-12 w-56 h-56 rounded-full bg-purple-600/10 blur-3xl pointer-events-none" />
@@ -1300,7 +1386,7 @@ export default function Game() {
                 </div>
 
                 <div className="sm:text-right">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#c6a568]/20 bg-black/20 px-4 py-2">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#c6a568]/30 bg-black/20 px-4 py-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568]" />
                     <span className="text-sm text-gray-300">
                       {reviews.length} review{reviews.length !== 1 ? "s" : ""}
@@ -1319,7 +1405,7 @@ export default function Game() {
           {/* Review form */}
           <div className="mb-10">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-9 h-9 rounded-xl border border-[#c6a568]/25 bg-[#c6a568]/10 flex items-center justify-center text-[#d8ba82]">
+              <div className="w-9 h-9 rounded-xl border border-[#c6a568]/35 bg-purple-500/10 flex items-center justify-center text-[#d8ba82]">
                 <svg
                   viewBox="0 0 24 24"
                   className="w-4 h-4"
@@ -1422,7 +1508,7 @@ export default function Game() {
                           setComment("");
                           setRating(10);
                         }}
-                        className="rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] px-5 py-3 text-sm font-medium text-gray-300 transition-colors"
+                        className="rounded-xl border border-[#c6a568]/25 bg-white/[0.03] hover:bg-white/[0.07] px-5 py-3 text-sm font-medium text-gray-300 transition-colors"
                       >
                         Cancel
                       </button>
@@ -1463,7 +1549,7 @@ export default function Game() {
           </div>
 
           {message && (
-            <div className="mb-5 rounded-xl border border-[#c6a568]/20 bg-[#c6a568]/[0.06] px-4 py-3 text-sm text-[#ead7a6]">
+            <div className="mb-5 rounded-xl border border-[#c6a568]/30 bg-[#c6a568]/[0.06] px-4 py-3 text-sm text-[#ead7a6]">
               {message}
             </div>
           )}
@@ -1485,14 +1571,14 @@ export default function Game() {
               </p>
             </div>
 
-            <span className="rounded-full border border-purple-400/20 bg-purple-500/[0.07] px-3 py-1.5 text-xs text-purple-200">
+            <span className="rounded-full border border-[#c6a568]/30 bg-purple-500/[0.10] px-3 py-1.5 text-xs text-purple-200">
               {reviews.length} total
             </span>
           </div>
 
           {reviews.length === 0 ? (
             <div className="review-panel rounded-2xl sm:rounded-3xl p-7 sm:p-10 text-center">
-              <div className="mx-auto w-12 h-12 rounded-2xl border border-[#c6a568]/20 bg-[#c6a568]/[0.06] flex items-center justify-center text-[#c6a568] mb-4">
+              <div className="mx-auto w-12 h-12 rounded-2xl border border-[#c6a568]/30 bg-purple-500/[0.08] flex items-center justify-center text-[#c6a568] mb-4">
                 <svg
                   viewBox="0 0 24 24"
                   className="w-6 h-6"
@@ -1538,7 +1624,7 @@ export default function Game() {
                         {review.username ? (
                           <Link
                             to={`/profile/${review.username}`}
-                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold"
+                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/45 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold"
                           >
                             {review.avatar_url ? (
                               <img
@@ -1551,7 +1637,7 @@ export default function Game() {
                             )}
                           </Link>
                         ) : (
-                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold">
+                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/45 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold">
                             {review.avatar_url ? (
                               <img
                                 src={review.avatar_url}
@@ -1597,7 +1683,7 @@ export default function Game() {
                       </div>
 
                       <div className="flex-shrink-0 text-right">
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#c6a568]/35 bg-[#c6a568]/[0.08] px-3 py-2 text-lg font-bold text-[#ead7a6] shadow-[0_0_18px_rgba(198,165,104,0.05)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#c6a568]/40 bg-purple-500/[0.10] px-3 py-2 text-lg font-bold text-[#ead7a6] shadow-[0_0_18px_rgba(198,165,104,0.05)]">
                           {review.rating}
                           <span className="text-xs font-medium text-[#c6a568]/70">
                             /10
@@ -1607,7 +1693,7 @@ export default function Game() {
                     </div>
 
                     {review.comment && (
-                      <div className="mt-5 rounded-xl border border-white/[0.045] bg-black/20 px-4 py-4">
+                      <div className="mt-5 rounded-xl border border-[#c6a568]/15 bg-black/20 px-4 py-4">
                         <p className="text-gray-300 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
                           {review.comment}
                         </p>
@@ -1615,7 +1701,7 @@ export default function Game() {
                     )}
 
                     {review.user_id === userId && (
-                      <div className="flex flex-wrap gap-5 mt-5 pt-4 border-t border-white/[0.06] text-sm">
+                      <div className="flex flex-wrap gap-5 mt-5 pt-4 border-t border-[#c6a568]/15 text-sm">
                         <button
                           onClick={() => startEditing(review)}
                           className="text-[#c6a568] hover:text-[#ead7a6] transition-colors"
@@ -1639,7 +1725,7 @@ export default function Game() {
                           Discussion
                         </h4>
 
-                        <span className="text-xs text-gray-500 rounded-full bg-white/[0.04] px-2.5 py-1">
+                        <span className="text-xs text-gray-500 rounded-full border border-[#c6a568]/15 bg-white/[0.04] px-2.5 py-1">
                           {commentsForReview.length} comment
                           {commentsForReview.length !== 1 ? "s" : ""}
                         </span>
@@ -1670,7 +1756,7 @@ export default function Game() {
                                 {reviewComment.username ? (
                                   <Link
                                     to={`/profile/${reviewComment.username}`}
-                                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/25 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-xs font-semibold"
+                                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/35 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-xs font-semibold"
                                   >
                                     {reviewComment.avatar_url ? (
                                       <img
@@ -1683,7 +1769,7 @@ export default function Game() {
                                     )}
                                   </Link>
                                 ) : (
-                                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/25 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-xs font-semibold">
+                                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/35 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-xs font-semibold">
                                     {reviewComment.avatar_url ? (
                                       <img
                                         src={reviewComment.avatar_url}
@@ -1696,7 +1782,7 @@ export default function Game() {
                                   </div>
                                 )}
 
-                                <div className="flex-1 min-w-0 bg-[#090810]/75 border border-purple-400/[0.10] rounded-xl p-3 sm:p-4">
+                                <div className="flex-1 min-w-0 bg-[#090810]/75 border border-[#c6a568]/20 rounded-xl p-3 sm:p-4">
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
                                     {reviewComment.username ? (
                                       <Link
@@ -1778,7 +1864,7 @@ export default function Game() {
 
                                   {reviewComment.user_id === userId &&
                                     !isEditing && (
-                                      <div className="flex gap-4 mt-3 pt-2 border-t border-white/[0.04] text-xs">
+                                      <div className="flex gap-4 mt-3 pt-2 border-t border-[#c6a568]/15 text-xs">
                                         <button
                                           type="button"
                                           onClick={() => {

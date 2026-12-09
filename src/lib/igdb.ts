@@ -1,4 +1,3 @@
-
 import { supabase } from "./supabase";
 
 export interface IgdbGame {
@@ -6,8 +5,8 @@ export interface IgdbGame {
   name: string;
   cover?: { image_id: string };
   first_release_date?: number;
-  genres?: { name: string }[];
-  platforms?: { name: string }[];
+  genres?: { id?: number; name: string }[];
+  platforms?: { id?: number; name: string }[];
   summary?: string;
   total_rating?: number;
   total_rating_count?: number;
@@ -19,6 +18,21 @@ export interface IgdbGame {
     video_id: string;
     name: string;
   }[];
+}
+
+export interface IgdbFilterOption {
+  id: number;
+  name: string;
+}
+
+export interface IgdbSearchFilters {
+  platformIds?: number[];
+  genreIds?: number[];
+}
+
+export interface IgdbFilterOptions {
+  platforms: IgdbFilterOption[];
+  genres: IgdbFilterOption[];
 }
 
 export function coverUrl(imageId: string | undefined): string | null {
@@ -35,11 +49,28 @@ export function trailerUrl(videos: IgdbGame["videos"]): string | null {
     : null;
 }
 
+export async function getSearchFilterOptions(): Promise<IgdbFilterOptions> {
+  const { data, error } = await supabase.functions.invoke("search-games", {
+    body: {
+      filterOptions: true,
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(String(data.error));
+
+  return {
+    platforms: Array.isArray(data?.platforms) ? data.platforms : [],
+    genres: Array.isArray(data?.genres) ? data.genres : [],
+  };
+}
+
 export async function searchGames(
   query: string,
   offset = 0,
   limit = 60,
-  featured = false
+  featured = false,
+  filters?: IgdbSearchFilters
 ): Promise<IgdbGame[]> {
   const { data, error } = await supabase.functions.invoke("search-games", {
     body: {
@@ -47,6 +78,8 @@ export async function searchGames(
       offset,
       limit,
       featured,
+      platformIds: filters?.platformIds ?? [],
+      genreIds: filters?.genreIds ?? [],
     },
   });
 

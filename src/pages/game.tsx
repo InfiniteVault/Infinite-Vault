@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
@@ -957,6 +956,12 @@ export default function Game() {
               <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-purple-700/10 blur-3xl vault-glow" />
               <div className="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-[#c6a568]/10 blur-3xl vault-glow" />
 
+              <div className="absolute top-5 left-0 right-0 text-center z-20">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-purple-200/50">
+                  Click the vault to view your statistics
+                </p>
+              </div>
+
               <div className="relative w-72 h-72 max-w-[85%] flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full border border-purple-400/10 vault-pulse" />
 
@@ -972,7 +977,12 @@ export default function Game() {
 
                 <div className="absolute w-36 h-36 rounded-full bg-purple-600/10 blur-2xl vault-pulse" />
 
-                <div className="relative z-10 w-24 h-24 rounded-3xl border border-[#c6a568]/40 bg-gradient-to-br from-[#292039] to-[#100d1c] shadow-[0_0_45px_rgba(139,92,246,0.22)] flex items-center justify-center vault-pulse">
+                <Link
+                  to="/statistics"
+                  aria-label="Open my statistics"
+                  title="View my statistics"
+                  className="relative z-10 w-24 h-24 rounded-3xl border border-[#c6a568]/40 bg-gradient-to-br from-[#292039] to-[#100d1c] shadow-[0_0_45px_rgba(139,92,246,0.22)] flex items-center justify-center vault-pulse cursor-pointer transition-all duration-300 hover:border-[#e8d5a5]/80 hover:shadow-[0_0_65px_rgba(198,165,104,0.4)] hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d5a5] focus-visible:ring-offset-4 focus-visible:ring-offset-[#100d1c]"
+                >
                   <svg
                     viewBox="0 0 64 64"
                     className="w-12 h-12 text-[#d8ba82]"
@@ -1004,13 +1014,13 @@ export default function Game() {
                       opacity="0.5"
                     />
                   </svg>
-                </div>
+                </Link>
 
-                <span className="absolute top-8 left-10 w-1.5 h-1.5 rounded-full bg-purple-300 vault-float" />
-                <span className="absolute bottom-12 right-8 w-2 h-2 rounded-full bg-[#d8ba82] vault-float" style={{ animationDelay: "1s" }} />
-                <span className="absolute top-16 right-5 w-1 h-1 rounded-full bg-purple-200 vault-float" style={{ animationDelay: "2s" }} />
-                <span className="absolute bottom-7 left-16 w-1.5 h-1.5 rounded-full bg-purple-400 vault-float" style={{ animationDelay: "0.5s" }} />
-                <span className="absolute top-1/2 left-0 w-1 h-1 rounded-full bg-[#d8ba82] vault-float" style={{ animationDelay: "1.5s" }} />
+                <span className="absolute top-8 left-10 w-1.5 h-1.5 rounded-full bg-purple-300 vault-float pointer-events-none" />
+                <span className="absolute bottom-12 right-8 w-2 h-2 rounded-full bg-[#d8ba82] vault-float pointer-events-none" style={{ animationDelay: "1s" }} />
+                <span className="absolute top-16 right-5 w-1 h-1 rounded-full bg-purple-200 vault-float pointer-events-none" style={{ animationDelay: "2s" }} />
+                <span className="absolute bottom-7 left-16 w-1.5 h-1.5 rounded-full bg-purple-400 vault-float pointer-events-none" style={{ animationDelay: "0.5s" }} />
+                <span className="absolute top-1/2 left-0 w-1 h-1 rounded-full bg-[#d8ba82] vault-float pointer-events-none" style={{ animationDelay: "1.5s" }} />
               </div>
 
               <div className="absolute bottom-8 left-0 right-0 text-center">

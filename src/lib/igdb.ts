@@ -11,12 +11,14 @@ export interface IgdbGame {
   summary?: string;
   total_rating?: number;
   total_rating_count?: number;
+  rating?: number;
+  rating_count?: number;
+  follows?: number;
+  hypes?: number;
   videos?: {
     video_id: string;
     name: string;
   }[];
-  popularity?: number;
-  hypes?: number;
 }
 
 export function coverUrl(imageId: string | undefined): string | null {
@@ -51,36 +53,7 @@ export async function searchGames(
   if (error) throw new Error(error.message);
   if (data?.error) throw new Error(String(data.error));
 
-  const games = (data ?? []) as IgdbGame[];
-
-  const normalizedQuery = query.trim().toLowerCase();
-
-  return games.sort((a, b) => {
-    const aName = a.name.toLowerCase();
-    const bName = b.name.toLowerCase();
-
-    const aExact = aName === normalizedQuery ? 1 : 0;
-    const bExact = bName === normalizedQuery ? 1 : 0;
-
-    if (aExact !== bExact) return bExact - aExact;
-
-    const aStarts = aName.startsWith(normalizedQuery) ? 1 : 0;
-    const bStarts = bName.startsWith(normalizedQuery) ? 1 : 0;
-
-    if (aStarts !== bStarts) return bStarts - aStarts;
-
-    const aPopularity = a.popularity ?? 0;
-    const bPopularity = b.popularity ?? 0;
-
-    if (aPopularity !== bPopularity) {
-      return bPopularity - aPopularity;
-    }
-
-    const aRatingCount = a.total_rating_count ?? 0;
-    const bRatingCount = b.total_rating_count ?? 0;
-
-    return bRatingCount - aRatingCount;
-  });
+  return (data ?? []) as IgdbGame[];
 }
 
 export async function getGameById(

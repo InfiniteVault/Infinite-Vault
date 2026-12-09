@@ -22,8 +22,9 @@ export default function Search() {
 
   async function runSearch(q: string) {
     const currentRequest = ++searchRequest.current;
+    const trimmedQuery = q.trim();
 
-    if (!q.trim() || q.trim().length < 2) {
+    if (!trimmedQuery) {
       setResults([]);
       setError(null);
       setLoading(false);
@@ -35,7 +36,7 @@ export default function Search() {
     setError(null);
 
     try {
-      const games = await searchGames(q.trim(), 0, 60);
+      const games = await searchGames(trimmedQuery, 0, 60);
 
       if (currentRequest !== searchRequest.current) return;
 
@@ -59,20 +60,10 @@ export default function Search() {
 
   useEffect(() => {
     setQuery(urlQuery);
-
-    if (urlQuery.trim().length >= 2) {
-      runSearch(urlQuery.trim());
-    } else {
-      searchRequest.current++;
-      setResults([]);
-      setError(null);
-      setLoading(false);
-      setSearched(false);
-    }
   }, [urlQuery]);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
+    if (!query.trim()) {
       searchRequest.current++;
       setResults([]);
       setError(null);
@@ -90,7 +81,10 @@ export default function Search() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    await runSearch(query);
+
+    if (query.trim()) {
+      await runSearch(query);
+    }
   }
 
   async function addGame(g: IgdbGame) {
@@ -159,7 +153,7 @@ export default function Search() {
         <button
           type="submit"
           className="btn"
-          disabled={loading || query.trim().length < 2}
+          disabled={loading || !query.trim()}
         >
           {loading ? "Recherche…" : "Chercher"}
         </button>
@@ -167,7 +161,7 @@ export default function Search() {
 
       {loading && (
         <div className="empty">
-          <p>Recherche en cours…</p>
+          <p>Recherche des jeux populaires…</p>
         </div>
       )}
 
@@ -184,9 +178,9 @@ export default function Search() {
         </div>
       )}
 
-      {!searched && !loading && query.trim().length < 2 && (
+      {!searched && !loading && !query.trim() && (
         <div className="empty">
-          <p>Commence à taper le nom d'un jeu pour voir les suggestions.</p>
+          <p>Commence à taper pour découvrir les jeux les plus populaires.</p>
         </div>
       )}
 

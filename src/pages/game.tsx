@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -779,7 +780,7 @@ export default function Game() {
         }
       `}</style>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-5 py-6 sm:py-10">
+      <div className="max-w-6xl mx-auto px-5 py-10">
         <Link
           to={cameFromLibrary ? "/library" : "/"}
           state={cameFromLibrary ? undefined : { activeTab: returnTab }}
@@ -801,10 +802,9 @@ export default function Game() {
           </svg>
         </Link>
 
-        {/* GAME HEADER */}
-        <section className="grid grid-cols-[104px_minmax(0,1fr)] sm:grid-cols-[140px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-x-4 sm:gap-x-6 md:gap-x-8 gap-y-5 mt-6 md:mt-8 items-start">
-          {/* COVER */}
-          <div className="min-w-0 col-start-1 row-start-1">
+        {/* Game header: cover on the left, information on the right */}
+        <section className="grid grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-start">
+          <div className="min-w-0">
             {cover && (
               <img
                 src={cover}
@@ -812,76 +812,12 @@ export default function Game() {
                 className="w-full aspect-[3/4] object-cover rounded-xl md:rounded-2xl shadow-2xl shadow-purple-950/40"
               />
             )}
-          </div>
 
-          {/* GAME INFORMATION */}
-          <div className="min-w-0 col-start-2 row-start-1 md:row-span-2">
-            <h1 className="text-xl sm:text-3xl md:text-5xl font-bold mb-2 sm:mb-4 leading-tight break-words">
-              {game.name}
-            </h1>
-
-            {game.first_release_date && (
-              <p className="text-gray-400 text-xs sm:text-sm mb-3 sm:mb-4">
-                Release date:{" "}
-                {new Date(
-                  game.first_release_date * 1000
-                ).toLocaleDateString("en-US")}
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-5">
-              {game.genres?.map((genre) => (
-                <span
-                  key={genre.name}
-                  className="bg-purple-950 border border-purple-800 rounded-full px-2 sm:px-3 py-1 text-[10px] sm:text-sm"
-                >
-                  {genre.name}
-                </span>
-              ))}
-            </div>
-
-            <h2 className="text-sm sm:text-xl font-semibold mb-2">
-              Platforms
-            </h2>
-
-            <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-6">
-              {game.platforms?.map((platform) => (
-                <span
-                  key={platform.name}
-                  className="bg-white/10 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-sm text-gray-300"
-                >
-                  {platform.name}
-                </span>
-              ))}
-            </div>
-
-            {game.total_rating != null && (
-              <div className="mb-4 sm:mb-6">
-                <p className="text-gray-400 text-xs sm:text-sm">
-                  IGDB Rating
-                </p>
-                <p className="text-2xl sm:text-3xl font-bold text-purple-300">
-                  {(game.total_rating / 10).toFixed(1)}/10
-                </p>
-              </div>
-            )}
-
-            <h2 className="text-sm sm:text-xl font-semibold mb-2">
-              Description
-            </h2>
-
-            <p className="text-gray-300 text-xs sm:text-base leading-relaxed">
-              {game.summary || "No description available."}
-            </p>
-          </div>
-
-          {/* LIBRARY ACTIONS */}
-          <div className="min-w-0 col-span-2 md:col-span-1 md:col-start-1 md:row-start-2">
             {isInLibrary ? (
-              <div className="grid grid-cols-2 md:grid-cols-1 gap-2 sm:gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 sm:mt-5">
                 <Link
                   to="/library"
-                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-600/15 hover:bg-purple-600/30 hover:border-purple-300/60 px-2 sm:px-3 py-2.5 sm:py-3 text-center text-xs sm:text-sm font-semibold text-purple-200 transition-all duration-200"
+                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-600/15 hover:bg-purple-600/30 hover:border-purple-300/60 px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold text-purple-200 transition-all duration-200"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -902,7 +838,7 @@ export default function Game() {
                 <button
                   type="button"
                   onClick={() => setShowRemoveConfirmation(true)}
-                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 hover:border-red-400/60 px-2 sm:px-3 py-2.5 sm:py-3 text-center text-xs sm:text-sm font-semibold text-red-300 transition-all duration-200"
+                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 hover:border-red-400/60 px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold text-red-300 transition-all duration-200"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -922,34 +858,97 @@ export default function Game() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2 sm:gap-3">
+              <>
                 <button
                   onClick={addToLibrary}
                   disabled={saving}
-                  className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-3 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-base font-semibold transition-colors"
+                  className="w-full mt-3 sm:mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-2 sm:px-5 py-2 sm:py-3 text-xs sm:text-base font-semibold transition-colors"
                 >
                   {saving ? "Adding..." : "＋ Add to my library"}
                 </button>
 
                 <Link
                   to="/library"
-                  className="flex items-center justify-center text-center rounded-xl border border-purple-400/20 bg-purple-500/5 px-3 py-2.5 text-xs sm:text-sm text-purple-300 hover:text-white hover:bg-purple-500/10 transition-colors"
+                  className="block text-center mt-2 sm:mt-3 text-xs sm:text-base text-purple-300 hover:text-white"
                 >
                   View my library →
                 </Link>
+              </>
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-3xl md:text-5xl font-bold mb-2 sm:mb-4 break-words">
+              {game.name}
+            </h1>
+
+            {game.first_release_date && (
+              <p className="text-gray-400 text-xs sm:text-base mb-3 sm:mb-4">
+                Release date:{" "}
+                {new Date(
+                  game.first_release_date * 1000
+                ).toLocaleDateString("en-US")}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3 sm:mb-5">
+              {game.genres?.map((genre) => (
+                <span
+                  key={genre.name}
+                  className="bg-purple-950 border border-purple-800 rounded-full px-2 sm:px-3 py-1 text-[10px] sm:text-sm"
+                >
+                  {genre.name}
+                </span>
+              ))}
+            </div>
+
+            <h2 className="text-sm sm:text-xl font-semibold mb-2">
+              Platforms
+            </h2>
+
+            <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3 sm:mb-6">
+              {game.platforms?.map((platform) => (
+                <span
+                  key={platform.name}
+                  className="bg-white/10 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-sm text-gray-300"
+                >
+                  {platform.name}
+                </span>
+              ))}
+            </div>
+
+            {game.total_rating != null && (
+              <div className="mb-2 sm:mb-4">
+                <p className="text-gray-400 text-xs sm:text-sm">
+                  IGDB Rating
+                </p>
+                <p className="text-2xl sm:text-3xl font-bold text-purple-300">
+                  {(game.total_rating / 10).toFixed(1)}/10
+                </p>
               </div>
             )}
           </div>
         </section>
 
-        {/* TRAILER - DIRECTLY UNDER THE GAME PRESENTATION */}
+        {/* Description now spans the full content width */}
+        <section className="mt-6 sm:mt-8">
+          <h2 className="text-xl font-semibold mb-2">
+            Description
+          </h2>
+
+          <p className="text-gray-300 text-sm sm:text-base leading-relaxed">
+            {game.summary || "No description available."}
+          </p>
+        </section>
+
+        {/* Trailer appears after the full-width description */}
         {trailer && (
-          <section className="mt-8 sm:mt-12 md:mt-14">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-5">
+          <section className="mt-10 sm:mt-14">
+            <h2 className="text-2xl font-bold mb-5">
               Trailer
             </h2>
 
-            <div className="aspect-video overflow-hidden rounded-xl sm:rounded-2xl border border-purple-900">
+            <div className="aspect-video overflow-hidden rounded-2xl border border-purple-900">
               <iframe
                 src={trailer}
                 title={`${game.name} trailer`}
@@ -1170,12 +1169,12 @@ export default function Game() {
           </section>
         )}
 
-        <section className="mt-10 sm:mt-14">
-          <h2 className="text-xl sm:text-2xl font-bold mb-5">
+        <section className="mt-14">
+          <h2 className="text-2xl font-bold mb-5">
             Player Reviews
           </h2>
 
-          <div className="bg-[#171322] border border-purple-900 rounded-2xl p-5 sm:p-6 mb-8">
+          <div className="bg-[#171322] border border-purple-900 rounded-2xl p-6 mb-8">
             <p className="text-gray-400">
               Average member rating
             </p>
@@ -1200,7 +1199,7 @@ export default function Game() {
           {userId ? (
             <form
               onSubmit={submitReview}
-              className="bg-[#171322] border border-purple-900 rounded-2xl p-5 sm:p-6 mb-10"
+              className="bg-[#171322] border border-purple-900 rounded-2xl p-6 mb-10"
             >
               <label className="block mb-2 text-gray-300">
                 Your rating out of 10

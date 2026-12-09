@@ -83,7 +83,7 @@ export default function Login({ embedded = false, onBack }: LoginProps) {
     const { error } = await supabase.auth.resetPasswordForEmail(
       email.trim(),
       {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: "https://infinite-vault.vercel.app/reset-password",
       }
     );
 

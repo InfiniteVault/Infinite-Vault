@@ -1,4 +1,3 @@
-
 import { supabase } from "./supabase";
 
 export interface IgdbGame {
@@ -6,15 +5,34 @@ export interface IgdbGame {
   name: string;
   cover?: { image_id: string };
   first_release_date?: number;
-  genres?: { name: string }[];
-  platforms?: { name: string }[];
+  genres?: { id?: number; name: string }[];
+  platforms?: { id?: number; name: string }[];
   summary?: string;
   total_rating?: number;
   total_rating_count?: number;
+  rating?: number;
+  rating_count?: number;
+  follows?: number;
+  hypes?: number;
   videos?: {
     video_id: string;
     name: string;
   }[];
+}
+
+export interface IgdbFilterOption {
+  id: number;
+  name: string;
+}
+
+export interface IgdbSearchFilters {
+  platformIds?: number[];
+  genreIds?: number[];
+}
+
+export interface IgdbFilterOptions {
+  platforms: IgdbFilterOption[];
+  genres: IgdbFilterOption[];
 }
 
 export function coverUrl(imageId: string | undefined): string | null {
@@ -31,11 +49,28 @@ export function trailerUrl(videos: IgdbGame["videos"]): string | null {
     : null;
 }
 
+export async function getSearchFilterOptions(): Promise<IgdbFilterOptions> {
+  const { data, error } = await supabase.functions.invoke("search-games", {
+    body: {
+      filterOptions: true,
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(String(data.error));
+
+  return {
+    platforms: Array.isArray(data?.platforms) ? data.platforms : [],
+    genres: Array.isArray(data?.genres) ? data.genres : [],
+  };
+}
+
 export async function searchGames(
   query: string,
   offset = 0,
   limit = 60,
-  featured = false
+  featured = false,
+  filters?: IgdbSearchFilters
 ): Promise<IgdbGame[]> {
   const { data, error } = await supabase.functions.invoke("search-games", {
     body: {
@@ -43,6 +78,8 @@ export async function searchGames(
       offset,
       limit,
       featured,
+      platformIds: filters?.platformIds ?? [],
+      genreIds: filters?.genreIds ?? [],
     },
   });
 
@@ -57,7 +94,6 @@ export async function getGameById(
 ): Promise<IgdbGame | null> {
   const idString = String(id).trim();
 
-  // Cas 1 : l'identifiant est un identifiant IGDB numérique.
   if (/^\d+$/.test(idString)) {
     const gameId = Number(idString);
 
@@ -77,8 +113,6 @@ export async function getGameById(
     return games.find((game) => game.id === gameId) ?? null;
   }
 
-  // Cas 2 : l'identifiant est un identifiant interne Supabase.
-  // On retrouve d'abord le jeu dans la table games.
   const { data: databaseGame, error: databaseError } = await supabase
     .from("games")
     .select("id, title, cover_url, release_date")
@@ -88,7 +122,6 @@ export async function getGameById(
   if (databaseError) throw databaseError;
   if (!databaseGame) return null;
 
-  // On recherche ensuite le jeu correspondant dans IGDB par son titre.
   const results = await searchGames(databaseGame.title, 0, 20, false);
 
   const normalizedTitle = databaseGame.title.trim().toLowerCase();
@@ -101,8 +134,6 @@ export async function getGameById(
     return exactMatch;
   }
 
-  // Si IGDB ne renvoie pas de correspondance exacte,
-  // on conserve au minimum les informations présentes dans Supabase.
   const coverMatch = databaseGame.cover_url?.match(
     /\/([^/]+)\.jpg(?:\?.*)?$/
   );

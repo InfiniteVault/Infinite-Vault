@@ -325,7 +325,7 @@ export default function Game() {
         setGameRow(null);
         setReviews([]);
         setReviewComments({});
-        setCommentDrafts([]);
+        setCommentDrafts({});
         updatePrivateFields(null);
 
         const { data: authData } = await supabase.auth.getUser();

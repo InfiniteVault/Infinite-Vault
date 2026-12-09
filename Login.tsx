@@ -5,7 +5,15 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useSession } from "../lib/useSession";
 
-export default function Login() {
+type LoginProps = {
+  embedded?: boolean;
+  onBack?: () => void;
+};
+
+export default function Login({
+  embedded = false,
+  onBack,
+}: LoginProps) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,7 +32,7 @@ export default function Login() {
 
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
@@ -46,7 +54,7 @@ export default function Login() {
     }
 
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
     });
 
@@ -61,6 +69,7 @@ export default function Login() {
         "Compte créé. Vérifie ta boîte mail si une confirmation est demandée."
       );
       setMode("login");
+      setPassword("");
     }
   }
 
@@ -96,15 +105,20 @@ export default function Login() {
     await supabase.auth.signOut();
   }
 
-  function switchMode() {
-    setMode(mode === "login" ? "signup" : "login");
+  function changeMode(nextMode: "login" | "signup") {
+    setMode(nextMode);
     setError(null);
     setInfo(null);
+    setPassword("");
+  }
+
+  function switchMode() {
+    changeMode(mode === "login" ? "signup" : "login");
   }
 
   if (session) {
     return (
-      <div className="iv-login-page">
+      <div className={`iv-login-page ${embedded ? "iv-login-embedded" : ""}`}>
         <div className="iv-login-glow" />
 
         <section className="iv-login-container iv-session-container">
@@ -126,6 +140,7 @@ export default function Login() {
           </p>
 
           <button
+            type="button"
             className="iv-login-main-button"
             onClick={() => navigate("/recherche")}
           >
@@ -133,7 +148,11 @@ export default function Login() {
             <span>→</span>
           </button>
 
-          <button className="iv-login-back-button" onClick={onLogout}>
+          <button
+            type="button"
+            className="iv-login-back-button"
+            onClick={onLogout}
+          >
             Se déconnecter
           </button>
         </section>
@@ -144,14 +163,20 @@ export default function Login() {
   }
 
   return (
-    <div className="iv-login-page">
+    <div
+      className={`iv-login-page ${embedded ? "iv-login-embedded" : ""}`}
+    >
       <div className="iv-login-background">
         <div className="iv-login-glow iv-login-glow-left" />
         <div className="iv-login-glow iv-login-glow-right" />
         <div className="iv-login-grid" />
       </div>
 
-      <main className="iv-login-layout">
+      <main
+        className={`iv-login-layout ${
+          embedded ? "iv-login-layout-embedded" : ""
+        }`}
+      >
         <section className="iv-login-intro">
           <div className="iv-login-brand">
             <span className="iv-brand-symbol">✦</span>
@@ -186,6 +211,16 @@ export default function Login() {
 
         <section className="iv-login-form-section">
           <div className="iv-login-container">
+            {embedded && onBack && (
+              <button
+                type="button"
+                className="iv-login-back-to-welcome"
+                onClick={onBack}
+              >
+                <span>←</span> BACK TO WELCOME
+              </button>
+            )}
+
             <div className="iv-login-mobile-brand">
               <span className="iv-brand-symbol">✦</span>
               INFINITE VAULT
@@ -211,11 +246,7 @@ export default function Login() {
               <button
                 type="button"
                 className={mode === "login" ? "active" : ""}
-                onClick={() => {
-                  setMode("login");
-                  setError(null);
-                  setInfo(null);
-                }}
+                onClick={() => changeMode("login")}
               >
                 SIGN IN
               </button>
@@ -223,11 +254,7 @@ export default function Login() {
               <button
                 type="button"
                 className={mode === "signup" ? "active" : ""}
-                onClick={() => {
-                  setMode("signup");
-                  setError(null);
-                  setInfo(null);
-                }}
+                onClick={() => changeMode("signup")}
               >
                 CREATE ACCOUNT
               </button>
@@ -312,8 +339,8 @@ export default function Login() {
                 {loading
                   ? "PLEASE WAIT..."
                   : mode === "login"
-                  ? "SIGN IN"
-                  : "CREATE ACCOUNT"}
+                    ? "SIGN IN"
+                    : "CREATE ACCOUNT"}
 
                 {!loading && <span>→</span>}
               </button>
@@ -876,6 +903,135 @@ function LoginStyles() {
         color: #d1b3ef;
       }
 
+      .iv-login-back-to-welcome {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 25px;
+        padding: 7px 0;
+        border: 0;
+        background: transparent;
+        color: #b9a2d0;
+        font-family: inherit;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        cursor: pointer;
+        transition: color .2s ease;
+      }
+
+      .iv-login-back-to-welcome:hover {
+        color: #e5c994;
+      }
+
+      .iv-login-back-to-welcome span {
+        font-size: 17px;
+      }
+
+      /* Embedded login inside the full-screen profile panel */
+
+      .iv-login-page.iv-login-embedded {
+        width: 100%;
+        min-height: 0;
+        padding: 0;
+        overflow: visible;
+        background: transparent;
+        isolation: auto;
+      }
+
+      .iv-login-embedded .iv-login-background {
+        display: none;
+      }
+
+      .iv-login-layout-embedded {
+        display: block;
+        width: 100%;
+        max-width: 490px;
+        min-height: 0;
+        margin: 0 auto;
+        overflow: visible;
+        border: 1px solid rgba(198,165,104,.25);
+        border-radius: 8px;
+        background: rgba(13,10,18,.78);
+        box-shadow: 0 20px 65px rgba(0,0,0,.32);
+      }
+
+      .iv-login-layout-embedded .iv-login-intro {
+        display: none;
+      }
+
+      .iv-login-layout-embedded .iv-login-form-section {
+        padding: 30px clamp(20px, 4vw, 42px);
+        background:
+          radial-gradient(ellipse at 100% 0%, rgba(95,55,134,.12), transparent 55%),
+          rgba(16,13,23,.82);
+      }
+
+      .iv-login-embedded .iv-login-container {
+        max-width: 390px;
+      }
+
+      .iv-login-embedded .iv-login-overline {
+        color: #c6a568;
+      }
+
+      .iv-login-embedded .iv-login-heading h2 {
+        color: #eee6d8;
+        font-family: Cinzel, Georgia, serif;
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: 1px;
+      }
+
+      .iv-login-embedded .iv-login-tabs button.active {
+        border-color: rgba(198,165,104,.4);
+        background: linear-gradient(110deg, rgba(198,165,104,.17), rgba(75,45,108,.25));
+        color: #e8d3a5;
+      }
+
+      .iv-login-embedded .iv-login-input:focus-within {
+        border-color: rgba(198,165,104,.7);
+        box-shadow: 0 0 0 3px rgba(198,165,104,.08);
+      }
+
+      .iv-login-embedded .iv-login-input > span {
+        color: #c6a568;
+      }
+
+      .iv-login-embedded .iv-login-main-button {
+        border-color: rgba(213,180,119,.75);
+        background: linear-gradient(110deg, #876b43, #5f4930);
+        color: #fff1d2;
+        box-shadow: 0 6px 25px rgba(198,165,104,.10);
+      }
+
+      .iv-login-embedded .iv-login-main-button:hover:not(:disabled) {
+        background: linear-gradient(110deg, #a08050, #765a39);
+        box-shadow: 0 7px 30px rgba(198,165,104,.20);
+      }
+
+      .iv-login-embedded .iv-login-switch {
+        color: #d0b17a;
+      }
+
+      .iv-login-embedded .iv-login-switch:hover {
+        color: #f0d9a5;
+      }
+
+      .iv-login-embedded .iv-login-password-label button {
+        color: #d0b17a;
+      }
+
+      .iv-login-embedded .iv-login-mobile-brand,
+      .iv-login-embedded .iv-login-mobile-copyright {
+        display: none;
+      }
+
+      .iv-login-embedded .iv-session-container {
+        max-width: 420px;
+        margin: 0 auto;
+      }
+
       @keyframes iv-login-appear {
         from {
           opacity: 0;
@@ -888,26 +1044,26 @@ function LoginStyles() {
       }
 
       @media (max-width: 760px) {
-        .iv-login-page {
+        .iv-login-page:not(.iv-login-embedded) {
           min-height: calc(100vh - 60px);
           padding: 25px 15px;
         }
 
-        .iv-login-layout {
+        .iv-login-page:not(.iv-login-embedded) .iv-login-layout {
           max-width: 480px;
           min-height: auto;
           grid-template-columns: 1fr;
         }
 
-        .iv-login-intro {
+        .iv-login-page:not(.iv-login-embedded) .iv-login-intro {
           display: none;
         }
 
-        .iv-login-form-section {
+        .iv-login-page:not(.iv-login-embedded) .iv-login-form-section {
           padding: 38px 28px 30px;
         }
 
-        .iv-login-mobile-brand {
+        .iv-login-page:not(.iv-login-embedded) .iv-login-mobile-brand {
           display: flex;
           align-items: center;
           justify-content: center;
@@ -919,15 +1075,28 @@ function LoginStyles() {
           letter-spacing: 2px;
         }
 
-        .iv-login-mobile-copyright {
+        .iv-login-page:not(.iv-login-embedded) .iv-login-mobile-copyright {
           display: block;
           margin-top: 30px;
           text-align: center;
         }
+
+        .iv-login-layout-embedded {
+          max-width: 490px;
+          grid-template-columns: 1fr;
+        }
+
+        .iv-login-layout-embedded .iv-login-intro {
+          display: none;
+        }
+
+        .iv-login-layout-embedded .iv-login-form-section {
+          padding: 25px 20px;
+        }
       }
 
       @media (max-width: 420px) {
-        .iv-login-form-section {
+        .iv-login-page:not(.iv-login-embedded) .iv-login-form-section {
           padding: 32px 20px 25px;
         }
 
@@ -937,7 +1106,11 @@ function LoginStyles() {
 
         .iv-login-tabs button {
           font-size: 8px;
-          letter-spacing: 0.5px;
+          letter-spacing: .5px;
+        }
+
+        .iv-login-layout-embedded .iv-login-form-section {
+          padding: 22px 15px;
         }
       }
 
@@ -949,7 +1122,7 @@ function LoginStyles() {
         .iv-login-layout *,
         .iv-login-layout *::before,
         .iv-login-layout *::after {
-          transition-duration: 0.01ms !important;
+          transition-duration: .01ms !important;
         }
       }
     `}</style>

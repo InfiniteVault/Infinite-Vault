@@ -51,6 +51,13 @@ type ComparisonData = {
   common_games: ComparisonGame[];
 };
 
+type Friendship = {
+  id: number;
+  requester_id: string;
+  addressee_id: string;
+  status: "pending" | "accepted" | "declined";
+};
+
 const emptyGames: GameLists = {
   completed: [],
   playing: [],
@@ -65,6 +72,10 @@ export default function PublicProfile() {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [unlocked, setUnlocked] = useState<UnlockedAchievement[]>([]);
   const [comparison, setComparison] = useState<ComparisonData | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [friendship, setFriendship] = useState<Friendship | null>(null);
+  const [friendshipLoading, setFriendshipLoading] = useState(false);
+  const [friendshipError, setFriendshipError] = useState("");
   const [loading, setLoading] = useState(true);
   const [gamesError, setGamesError] = useState("");
   const [error, setError] = useState("");
@@ -81,11 +92,13 @@ export default function PublicProfile() {
       setLoading(true);
       setError("");
       setGamesError("");
+      setFriendshipError("");
       setProfile(null);
       setGames(emptyGames);
       setAchievements([]);
       setUnlocked([]);
       setComparison(null);
+      setFriendship(null);
 
       const { data, error: profileError } = await supabase
         .from("profiles")
@@ -105,6 +118,13 @@ export default function PublicProfile() {
       }
 
       setProfile(data);
+
+      const { data: authData } = await supabase.auth.getUser();
+      const user = authData.user;
+
+      if (cancelled) return;
+
+      setCurrentUserId(user?.id ?? null);
 
       const [
         { data: gamesData, error: gamesFetchError },
@@ -149,6 +169,32 @@ export default function PublicProfile() {
         setComparison(comparisonData as ComparisonData);
       }
 
+      if (user && user.id !== data.id) {
+        const { data: friendshipRows, error: friendshipFetchError } =
+          await supabase
+            .from("friendships")
+            .select("id, requester_id, addressee_id, status")
+            .or(
+              `requester_id.eq.${user.id},addressee_id.eq.${user.id}`
+            );
+
+        if (cancelled) return;
+
+        if (friendshipFetchError) {
+          setFriendshipError("Unable to load friendship status.");
+        } else {
+          const existingFriendship = (friendshipRows ?? []).find(
+            (item: Friendship) =>
+              (item.requester_id === user.id &&
+                item.addressee_id === data.id) ||
+              (item.requester_id === data.id &&
+                item.addressee_id === user.id)
+          );
+
+          setFriendship(existingFriendship ?? null);
+        }
+      }
+
       setLoading(false);
     }
 
@@ -158,6 +204,84 @@ export default function PublicProfile() {
       cancelled = true;
     };
   }, [username]);
+
+  async function sendFriendRequest() {
+    if (!currentUserId || !profile || friendshipLoading) return;
+
+    setFriendshipLoading(true);
+    setFriendshipError("");
+
+    const { data, error: insertError } = await supabase
+      .from("friendships")
+      .insert({
+        requester_id: currentUserId,
+        addressee_id: profile.id,
+        status: "pending",
+      })
+      .select("id, requester_id, addressee_id, status")
+      .single();
+
+    if (insertError) {
+      setFriendshipError(
+        insertError.code === "23505"
+          ? "A friendship request already exists."
+          : insertError.message
+      );
+    } else if (data) {
+      setFriendship(data as Friendship);
+    }
+
+    setFriendshipLoading(false);
+  }
+
+  async function respondToFriendRequest(
+    newStatus: "accepted" | "declined"
+  ) {
+    if (
+      !friendship ||
+      !currentUserId ||
+      friendship.addressee_id !== currentUserId ||
+      friendship.status !== "pending" ||
+      friendshipLoading
+    ) {
+      return;
+    }
+
+    setFriendshipLoading(true);
+    setFriendshipError("");
+
+    const { data, error: updateError } = await supabase
+      .from("friendships")
+      .update({
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", friendship.id)
+      .select("id, requester_id, addressee_id, status")
+      .single();
+
+    if (updateError) {
+      setFriendshipError(updateError.message);
+    } else if (data) {
+      setFriendship(data as Friendship);
+
+      if (newStatus === "accepted") {
+        setComparison((previous) =>
+          previous
+            ? { ...previous, is_friend: true }
+            : { is_friend: true, common_games: [] }
+        );
+      } else {
+        setComparison((previous) =>
+          previous
+            ? { ...previous, is_friend: false, common_games: [] }
+            : previous
+        );
+      }
+    }
+
+    setFriendshipLoading(false);
+  }
 
   if (loading) {
     return <section className="block">Loading profile...</section>;
@@ -172,6 +296,15 @@ export default function PublicProfile() {
       </section>
     );
   }
+
+  const isOwnProfile = currentUserId === profile.id;
+  const isIncomingRequest =
+    friendship?.status === "pending" &&
+    friendship.addressee_id === currentUserId;
+  const isOutgoingRequest =
+    friendship?.status === "pending" &&
+    friendship.requester_id === currentUserId;
+  const isFriend = friendship?.status === "accepted";
 
   const initial = (
     profile.display_name || profile.username
@@ -243,6 +376,61 @@ export default function PublicProfile() {
                 year: "numeric",
               })}
             </p>
+
+            {!isOwnProfile && currentUserId && (
+              <div style={friendshipButtonsContainerStyle}>
+                {isFriend ? (
+                  <button
+                    type="button"
+                    disabled
+                    style={friendButtonStyle}
+                  >
+                    ✓ Friends
+                  </button>
+                ) : isOutgoingRequest ? (
+                  <button
+                    type="button"
+                    disabled
+                    style={pendingButtonStyle}
+                  >
+                    <span>◷</span> Request Sent
+                  </button>
+                ) : isIncomingRequest ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => respondToFriendRequest("accepted")}
+                      disabled={friendshipLoading}
+                      style={friendButtonStyle}
+                    >
+                      {friendshipLoading ? "Please wait..." : "✓ Accept"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => respondToFriendRequest("declined")}
+                      disabled={friendshipLoading}
+                      style={declineButtonStyle}
+                    >
+                      Decline
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={sendFriendRequest}
+                    disabled={friendshipLoading}
+                    style={friendButtonStyle}
+                  >
+                    {friendshipLoading ? "Sending..." : "+ Add Friend"}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {friendshipError && (
+              <p style={friendshipErrorStyle}>{friendshipError}</p>
+            )}
           </div>
         </div>
 
@@ -627,6 +815,53 @@ const statLabelStyle: React.CSSProperties = {
   color: "#9b91a6",
   fontSize: 12,
   marginTop: 5,
+};
+
+const friendshipButtonsContainerStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 10,
+  flexWrap: "wrap",
+  marginTop: 13,
+};
+
+const friendButtonStyle: React.CSSProperties = {
+  border: "1px solid rgba(198,165,104,0.6)",
+  borderRadius: 7,
+  padding: "10px 17px",
+  background: "#c6a568",
+  color: "#100d14",
+  fontSize: 12,
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
+const pendingButtonStyle: React.CSSProperties = {
+  border: "1px solid rgba(198,165,104,0.35)",
+  borderRadius: 7,
+  padding: "10px 17px",
+  background: "rgba(198,165,104,0.08)",
+  color: "#c6a568",
+  fontSize: 12,
+  fontWeight: 600,
+  cursor: "default",
+};
+
+const declineButtonStyle: React.CSSProperties = {
+  border: "1px solid rgba(240,140,140,0.4)",
+  borderRadius: 7,
+  padding: "10px 17px",
+  background: "rgba(240,140,140,0.08)",
+  color: "#f08c8c",
+  fontSize: 12,
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
+const friendshipErrorStyle: React.CSSProperties = {
+  color: "#f08c8c",
+  fontSize: 12,
+  marginTop: 9,
 };
 
 const gameSectionStyle: React.CSSProperties = {

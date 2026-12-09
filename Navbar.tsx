@@ -900,11 +900,11 @@ export default function Navbar() {
             padding: 38px 28px 30px;
             box-sizing: border-box;
             overflow-y: auto;
-            color: #f4ead8;
+            color: #eee8df;
             background:
-              radial-gradient(ellipse at 50% 42%, rgba(114,79,43,.19), transparent 42%),
-              radial-gradient(ellipse at 50% 100%, rgba(100,62,126,.12), transparent 45%),
-              linear-gradient(135deg, #100c14 0%, #17101e 48%, #0c0a10 100%);
+              radial-gradient(ellipse at 50% 42%, rgba(119,78,151,.23), transparent 60%),
+              radial-gradient(ellipse at 0% 0%, rgba(116,73,155,.12), transparent 48%),
+              linear-gradient(145deg, #1a1221 0%, #100d16 52%, #0b0910 100%);
             animation: nvPanelSlide .65s cubic-bezier(.22,.8,.25,1) both;
           }
 
@@ -912,7 +912,7 @@ export default function Navbar() {
             content: "";
             position: absolute;
             inset: 18px;
-            border: 1px solid rgba(198,165,104,.17);
+            border: 1px solid rgba(198,165,104,.25);
             pointer-events: none;
           }
 
@@ -920,7 +920,7 @@ export default function Navbar() {
             content: "";
             position: absolute;
             inset: 25px;
-            border: 1px solid rgba(198,165,104,.055);
+            border: 1px solid rgba(198,165,104,.07);
             pointer-events: none;
           }
 
@@ -932,21 +932,21 @@ export default function Navbar() {
             left: 50%;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(198,165,104,.10), rgba(139,92,246,.035) 40%, transparent 70%);
-            filter: blur(15px);
+            background: radial-gradient(circle, rgba(119,78,151,.19), rgba(198,165,104,.035) 48%, transparent 72%);
+            filter: blur(25px);
             pointer-events: none;
           }
 
           .nv-profile-screen-grid {
             position: absolute;
             inset: 0;
-            opacity: .12;
+            opacity: .09;
             pointer-events: none;
             background-image:
-              linear-gradient(rgba(198,165,104,.12) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(198,165,104,.12) 1px, transparent 1px);
-            background-size: 75px 75px;
-            mask-image: radial-gradient(ellipse at center, black, transparent 75%);
+              linear-gradient(rgba(198,165,104,.14) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(198,165,104,.14) 1px, transparent 1px);
+            background-size: 70px 70px;
+            mask-image: radial-gradient(ellipse at center, black, transparent 78%);
           }
 
           .nv-profile-close {
@@ -959,10 +959,10 @@ export default function Navbar() {
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 1px solid rgba(198,165,104,.35);
+            border: 1px solid rgba(198,165,104,.30);
             border-radius: 50%;
             color: #d7bd89;
-            background: rgba(18,13,22,.75);
+            background: rgba(16,13,22,.75);
             font-size: 28px;
             font-weight: 200;
             cursor: pointer;
@@ -1035,12 +1035,12 @@ export default function Navbar() {
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 1px solid rgba(198,165,104,.45);
+            border: 1px solid rgba(198,165,104,.38);
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(198,165,104,.10), rgba(16,12,20,.1) 68%);
+            background: radial-gradient(circle, rgba(119,78,151,.17), rgba(16,12,20,.1) 68%);
             box-shadow:
-              0 0 35px rgba(198,165,104,.10),
-              inset 0 0 25px rgba(198,165,104,.06);
+              0 0 35px rgba(119,78,151,.13),
+              inset 0 0 25px rgba(198,165,104,.05);
             animation: nvEmblemGlow 4s ease-in-out infinite;
           }
 
@@ -1089,7 +1089,7 @@ export default function Navbar() {
 
           .nv-profile-screen-content h1 {
             margin: 0;
-            color: #eee6d8;
+            color: #eee8df;
             font-family: Cinzel, Georgia, serif;
             font-size: clamp(32px, 6vw, 58px);
             font-weight: 400;
@@ -1100,7 +1100,7 @@ export default function Navbar() {
 
           .nv-profile-screen-content h1 span {
             color: #d3b477;
-            text-shadow: 0 0 30px rgba(198,165,104,.20);
+            text-shadow: 0 0 30px rgba(119,78,151,.18);
           }
 
           .nv-profile-divider {
@@ -1129,7 +1129,7 @@ export default function Navbar() {
           }
 
           .nv-profile-description {
-            color: #a99eaa;
+            color: #a69aaa;
             font-size: 14px;
             line-height: 2;
             letter-spacing: .5px;
@@ -1139,49 +1139,45 @@ export default function Navbar() {
           .nv-profile-signin {
             position: relative;
             min-width: 245px;
-            min-height: 58px;
+            min-height: 51px;
             padding: 0 27px;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 20px;
-            color: #e9d3a5;
-            background: linear-gradient(135deg, rgba(198,165,104,.13), rgba(35,25,40,.75));
-            border: 1px solid rgba(213,180,119,.75);
+            color: #fff0d0;
+            background: linear-gradient(110deg, #8b7049, #624b32);
+            border: 1px solid rgba(221,190,133,.78);
             border-radius: 3px;
             cursor: pointer;
-            font-family: Cinzel, Georgia, serif;
-            font-size: 13px;
-            font-weight: 600;
-            letter-spacing: 3px;
-            box-shadow:
-              0 0 25px rgba(198,165,104,.07),
-              inset 0 0 20px rgba(198,165,104,.035);
+            font-family: inherit;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            box-shadow: 0 7px 25px rgba(145,108,58,.12);
             transition: all .3s ease;
           }
 
           .nv-profile-signin::before {
             content: "";
             position: absolute;
-            inset: 5px;
-            border: 1px solid rgba(198,165,104,.13);
+            inset: 4px;
+            border: 1px solid rgba(255,230,184,.13);
             pointer-events: none;
           }
 
           .nv-profile-signin:hover {
-            color: #fff1d2;
+            color: #fff8e9;
             border-color: #f0d9a5;
-            background: linear-gradient(135deg, rgba(198,165,104,.24), rgba(55,37,56,.9));
-            box-shadow:
-              0 0 35px rgba(198,165,104,.20),
-              inset 0 0 20px rgba(198,165,104,.08);
-            transform: translateY(-3px);
+            background: linear-gradient(110deg, #a48758, #795d3b);
+            box-shadow: 0 8px 30px rgba(198,165,104,.22);
+            transform: translateY(-2px);
           }
 
           .nv-profile-signin-arrow {
-            color: #d6b574;
+            color: #fff0d0;
             font-family: Arial, sans-serif;
-            font-size: 20px;
+            font-size: 18px;
             transition: transform .25s ease;
           }
 
@@ -1191,7 +1187,7 @@ export default function Navbar() {
 
           .nv-profile-bottom-text {
             margin: 19px 0 0;
-            color: #746a78;
+            color: #817588;
             font-size: 9px;
             letter-spacing: 3px;
           }
@@ -1219,7 +1215,7 @@ export default function Navbar() {
             z-index: 3;
             width: 35px;
             height: 35px;
-            border-color: rgba(198,165,104,.55);
+            border-color: rgba(198,165,104,.45);
             border-style: solid;
             pointer-events: none;
           }
@@ -1260,10 +1256,10 @@ export default function Navbar() {
 
           @keyframes nvEmblemGlow {
             0%, 100% {
-              box-shadow: 0 0 25px rgba(198,165,104,.08), inset 0 0 20px rgba(198,165,104,.04);
+              box-shadow: 0 0 25px rgba(119,78,151,.10), inset 0 0 20px rgba(198,165,104,.04);
             }
             50% {
-              box-shadow: 0 0 45px rgba(198,165,104,.19), inset 0 0 30px rgba(198,165,104,.10);
+              box-shadow: 0 0 45px rgba(119,78,151,.22), inset 0 0 30px rgba(198,165,104,.08);
             }
           }
 

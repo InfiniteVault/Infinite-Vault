@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -112,6 +113,9 @@ export default function Game() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingPrivate, setSavingPrivate] = useState(false);
+  const [removingFromLibrary, setRemovingFromLibrary] = useState(false);
+  const [showRemoveConfirmation, setShowRemoveConfirmation] =
+    useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -417,6 +421,30 @@ export default function Game() {
     setSaving(false);
   }
 
+  async function removeFromLibrary() {
+    if (!userId || !gameRow || !libraryEntry) return;
+
+    setRemovingFromLibrary(true);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("user_games")
+      .delete()
+      .eq("id", libraryEntry.id)
+      .eq("user_id", userId)
+      .eq("game_id", gameRow.id);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      updatePrivateFields(null);
+      setShowRemoveConfirmation(false);
+      setMessage("Game removed from your library.");
+    }
+
+    setRemovingFromLibrary(false);
+  }
+
   async function savePrivateDetails(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -705,6 +733,17 @@ export default function Game() {
           }
         }
 
+        @keyframes remove-modal-enter {
+          from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
         .vault-orbit {
           animation: vault-orbit 32s linear infinite;
         }
@@ -725,12 +764,17 @@ export default function Game() {
           animation: vault-glow 6s ease-in-out infinite;
         }
 
+        .remove-modal-enter {
+          animation: remove-modal-enter 0.25s ease-out both;
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .vault-orbit,
           .vault-orbit-reverse,
           .vault-pulse,
           .vault-float,
-          .vault-glow {
+          .vault-glow,
+          .remove-modal-enter {
             animation: none !important;
           }
         }
@@ -768,22 +812,68 @@ export default function Game() {
               />
             )}
 
-            <button
-              onClick={addToLibrary}
-              disabled={saving || isInLibrary}
-              className="w-full mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-5 py-3 font-semibold"
-            >
-              {isInLibrary
-                ? "✓ Already in my library"
-                : "＋ Add to my library"}
-            </button>
+            {isInLibrary ? (
+              <div className="grid grid-cols-2 gap-3 mt-5">
+                <Link
+                  to="/library"
+                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-600/15 hover:bg-purple-600/30 hover:border-purple-300/60 px-3 py-3 text-center text-sm font-semibold text-purple-200 transition-all duration-200"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-5 flex-shrink-0"
+                  >
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                    <path d="M8 7h8M8 11h8" />
+                  </svg>
+                  <span>View library</span>
+                </Link>
 
-            <Link
-              to="/library"
-              className="block text-center mt-3 text-purple-300 hover:text-white"
-            >
-              View my library →
-            </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowRemoveConfirmation(true)}
+                  className="min-w-0 flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 hover:border-red-400/60 px-3 py-3 text-center text-sm font-semibold text-red-300 transition-all duration-200"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-5 flex-shrink-0"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="m19 6-1 14H6L5 6" />
+                    <path d="M10 11v5M14 11v5" />
+                  </svg>
+                  <span>Remove</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={addToLibrary}
+                  disabled={saving}
+                  className="w-full mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-5 py-3 font-semibold transition-colors"
+                >
+                  {saving ? "Adding..." : "＋ Add to my library"}
+                </button>
+
+                <Link
+                  to="/library"
+                  className="block text-center mt-3 text-purple-300 hover:text-white"
+                >
+                  View my library →
+                </Link>
+              </>
+            )}
           </div>
 
           <div>
@@ -1524,6 +1614,151 @@ export default function Game() {
           )}
         </section>
       </div>
+
+      {showRemoveConfirmation && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md px-4 py-8"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !removingFromLibrary
+            ) {
+              setShowRemoveConfirmation(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-game-title"
+            className="remove-modal-enter relative w-full max-w-md overflow-hidden rounded-3xl border border-red-400/20 bg-[#15111f] shadow-[0_25px_100px_rgba(0,0,0,0.65)]"
+          >
+            <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,rgba(239,68,68,0.12),transparent_60%)]" />
+
+            <div className="relative px-7 pt-8 pb-7 text-center">
+              <div className="mx-auto mb-6 relative w-24 h-24 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border border-red-400/20 bg-red-500/5" />
+                <div className="absolute inset-2 rounded-full border border-dashed border-red-400/30 rotate-12" />
+                <div className="absolute inset-4 rounded-2xl bg-gradient-to-br from-red-500/20 to-red-950/30 border border-red-400/30 flex items-center justify-center shadow-[0_0_35px_rgba(239,68,68,0.12)]">
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="w-12 h-12 text-red-300"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M17 20H47L44.5 52H19.5L17 20Z"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M13 16H51M25 16V11H39V16"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M26 27V44M38 27V44"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M10 54L54 10"
+                      stroke="#fca5a5"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      opacity="0.9"
+                    />
+                  </svg>
+                </div>
+                <span className="absolute -top-1 right-2 w-2 h-2 rounded-full bg-red-300 shadow-[0_0_12px_rgba(252,165,165,0.9)]" />
+                <span className="absolute bottom-1 left-1 w-1.5 h-1.5 rounded-full bg-red-400/70" />
+              </div>
+
+              <p className="text-[10px] uppercase tracking-[0.3em] text-red-300/70 mb-3">
+                Infinite Vault · Library
+              </p>
+
+              <h2
+                id="remove-game-title"
+                className="text-2xl font-bold text-white mb-3"
+              >
+                Remove this game?
+              </h2>
+
+              <p className="text-sm text-gray-400 leading-relaxed mb-2">
+                Are you sure you want to remove
+              </p>
+
+              <p className="text-base font-semibold text-white mb-3 break-words">
+                {game.name}
+              </p>
+
+              <p className="text-xs text-gray-500 leading-relaxed mb-7">
+                This game will be removed from your personal library.
+                Your public reviews and discussions will remain.
+              </p>
+
+              {message && (
+                <p className="text-sm text-red-300 mb-4">
+                  {message}
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={removingFromLibrary}
+                  onClick={() => setShowRemoveConfirmation(false)}
+                  className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 disabled:opacity-50 px-4 py-3 text-sm font-semibold text-gray-300 transition-colors"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={removingFromLibrary}
+                  onClick={removeFromLibrary}
+                  className="rounded-xl border border-red-400/30 bg-red-600 hover:bg-red-500 disabled:opacity-50 px-4 py-3 text-sm font-semibold text-white shadow-[0_0_25px_rgba(220,38,38,0.15)] transition-all"
+                >
+                  {removingFromLibrary ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <svg
+                        className="w-4 h-4 animate-spin"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                      >
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="9"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          opacity="0.25"
+                        />
+                        <path
+                          d="M21 12a9 9 0 0 0-9-9"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      Removing...
+                    </span>
+                  ) : (
+                    "Remove game"
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="h-1 w-full bg-gradient-to-r from-transparent via-red-500/50 to-transparent" />
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import Logo from "./Logo";
+import Logo from "../components/Logo";
 
 const links = [
   { to: "/", label: "Home", icon: "home" },

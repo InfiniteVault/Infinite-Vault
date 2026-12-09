@@ -1,0 +1,1126 @@
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  getGameById,
+  coverUrl,
+  trailerUrl,
+  type IgdbGame,
+} from "../lib/igdb";
+import { supabase } from "../lib/supabase";
+
+type Review = {
+  id: string;
+  user_id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  username?: string | null;
+  display_name?: string | null;
+  avatar_url?: string | null;
+};
+
+type ReviewComment = {
+  id: number;
+  review_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  username?: string | null;
+  display_name?: string | null;
+  avatar_url?: string | null;
+};
+
+type GameRow = {
+  id: string;
+  title: string;
+  cover_url: string | null;
+  release_date: string | null;
+};
+
+export default function Game() {
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+
+  const fromTab = (
+    location.state as { fromTab?: number } | null
+  )?.fromTab;
+
+  const returnTab =
+    typeof fromTab === "number" && fromTab >= 0 && fromTab <= 2
+      ? fromTab
+      : 0;
+
+  const [game, setGame] = useState<IgdbGame | null>(null);
+  const [gameRow, setGameRow] = useState<GameRow | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewComments, setReviewComments] = useState<
+    Record<string, ReviewComment[]>
+  >({});
+  const [commentDrafts, setCommentDrafts] = useState<
+    Record<string, string>
+  >({});
+  const [editingComment, setEditingComment] = useState<number | null>(
+    null
+  );
+  const [editingCommentContent, setEditingCommentContent] = useState("");
+
+  const [isInLibrary, setIsInLibrary] = useState(false);
+
+  const [rating, setRating] = useState(10);
+  const [comment, setComment] = useState("");
+  const [editingReview, setEditingReview] = useState<string | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant",
+    });
+  }, [id]);
+
+  const average =
+    reviews.length > 0
+      ? reviews.reduce((total, review) => total + review.rating, 0) /
+        reviews.length
+      : 0;
+
+  async function getOrCreateGameRow(
+    currentGame: IgdbGame
+  ): Promise<GameRow> {
+    const cover = coverUrl(currentGame.cover?.image_id);
+
+    const releaseDate = currentGame.first_release_date
+      ? new Date(currentGame.first_release_date * 1000)
+          .toISOString()
+          .split("T")[0]
+      : null;
+
+    const { data: existing, error: findError } = await supabase
+      .from("games")
+      .select("id, title, cover_url, release_date")
+      .eq("title", currentGame.name)
+      .maybeSingle();
+
+    if (findError) throw findError;
+    if (existing) return existing as GameRow;
+
+    const { data: created, error: insertError } = await supabase
+      .from("games")
+      .insert({
+        title: currentGame.name,
+        cover_url: cover,
+        release_date: releaseDate,
+      })
+      .select("id, title, cover_url, release_date")
+      .single();
+
+    if (insertError) throw insertError;
+
+    return created as GameRow;
+  }
+
+  async function loadReviewComments(reviewIds: string[]) {
+    if (reviewIds.length === 0) {
+      setReviewComments({});
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("review_comments")
+      .select("id, review_id, user_id, content, created_at, updated_at")
+      .in("review_id", reviewIds)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    const commentRows = data ?? [];
+    const userIds = [
+      ...new Set(commentRows.map((item) => item.user_id)),
+    ];
+
+    let profilesById: Record<
+      string,
+      {
+        username: string | null;
+        display_name: string | null;
+        avatar_url: string | null;
+      }
+    > = {};
+
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", userIds);
+
+      profilesById = Object.fromEntries(
+        (profiles ?? []).map((profile) => [
+          profile.id,
+          {
+            username: profile.username,
+            display_name: profile.display_name,
+            avatar_url: profile.avatar_url,
+          },
+        ])
+      );
+    }
+
+    const grouped: Record<string, ReviewComment[]> = {};
+
+    commentRows.forEach((item) => {
+      const enriched = {
+        ...item,
+        ...(profilesById[item.user_id] ?? {}),
+      } as ReviewComment;
+
+      if (!grouped[item.review_id]) {
+        grouped[item.review_id] = [];
+      }
+
+      grouped[item.review_id].push(enriched);
+    });
+
+    setReviewComments(grouped);
+  }
+
+  async function loadReviews(gameId: string) {
+    const { data, error } = await supabase
+      .from("reviews")
+      .select("id, user_id, rating, comment, created_at")
+      .eq("game_id", gameId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const reviewRows = data ?? [];
+    const userIds = [
+      ...new Set(reviewRows.map((review) => review.user_id)),
+    ];
+
+    let profilesById: Record<
+      string,
+      {
+        username: string | null;
+        display_name: string | null;
+        avatar_url: string | null;
+      }
+    > = {};
+
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", userIds);
+
+      profilesById = Object.fromEntries(
+        (profiles ?? []).map((profile) => [
+          profile.id,
+          {
+            username: profile.username,
+            display_name: profile.display_name,
+            avatar_url: profile.avatar_url,
+          },
+        ])
+      );
+    }
+
+    setReviews(
+      reviewRows.map((review) => ({
+        ...review,
+        ...(profilesById[review.user_id] ?? {}),
+      })) as Review[]
+    );
+
+    await loadReviewComments(reviewRows.map((review) => review.id));
+  }
+
+  async function loadLibraryStatus(
+    gameId: string,
+    currentUserId: string
+  ) {
+    const { data, error } = await supabase
+      .from("user_games")
+      .select("id")
+      .eq("user_id", currentUserId)
+      .eq("game_id", gameId)
+      .maybeSingle();
+
+    if (error) throw error;
+    setIsInLibrary(!!data);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadGame() {
+      try {
+        setLoading(true);
+        setError("");
+        setMessage("");
+        setGame(null);
+        setGameRow(null);
+        setReviews([]);
+        setReviewComments({});
+        setCommentDrafts({});
+        setIsInLibrary(false);
+
+        const { data: authData } = await supabase.auth.getUser();
+        const currentUserId = authData.user?.id ?? null;
+
+        if (cancelled) return;
+        setUserId(currentUserId);
+
+        if (!id) {
+          setError("Invalid game ID.");
+          return;
+        }
+
+        const found = await getGameById(id);
+
+        if (cancelled) return;
+
+        if (!found) {
+          setError("Game not found.");
+          return;
+        }
+
+        setGame(found);
+
+        const row = await getOrCreateGameRow(found);
+
+        if (cancelled) return;
+        setGameRow(row);
+
+        await loadReviews(row.id);
+
+        if (cancelled) return;
+
+        if (currentUserId) {
+          await loadLibraryStatus(row.id, currentUserId);
+        } else {
+          setIsInLibrary(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : String(err)
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadGame();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  async function addToLibrary() {
+    if (!userId || !gameRow) {
+      setMessage("Sign in to add this game to your library.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage("");
+
+    const { error } = await supabase.from("user_games").insert({
+      user_id: userId,
+      game_id: gameRow.id,
+    });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setIsInLibrary(true);
+      setMessage("Game added to your library!");
+    }
+
+    setSaving(false);
+  }
+
+  async function submitReview(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (!userId || !gameRow) {
+      setMessage("Sign in to publish a review.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage("");
+
+    const reviewData = {
+      rating,
+      comment: comment.trim() || null,
+    };
+
+    const result = editingReview
+      ? await supabase
+          .from("reviews")
+          .update(reviewData)
+          .eq("id", editingReview)
+          .eq("user_id", userId)
+      : await supabase.from("reviews").insert({
+          ...reviewData,
+          user_id: userId,
+          game_id: gameRow.id,
+        });
+
+    if (result.error) {
+      setMessage(result.error.message);
+    } else {
+      setMessage(
+        editingReview ? "Review updated!" : "Review published!"
+      );
+
+      setComment("");
+      setRating(10);
+      setEditingReview(null);
+
+      await loadReviews(gameRow.id);
+    }
+
+    setSaving(false);
+  }
+
+  function startEditing(review: Review) {
+    setEditingReview(review.id);
+    setRating(review.rating);
+    setComment(review.comment ?? "");
+    setMessage("");
+
+    window.scrollTo({
+      top: document.body.scrollHeight,
+      behavior: "smooth",
+    });
+  }
+
+  async function deleteReview(reviewId: string) {
+    if (!userId || !gameRow) return;
+
+    const confirmed = window.confirm("Delete this review?");
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from("reviews")
+      .delete()
+      .eq("id", reviewId)
+      .eq("user_id", userId);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage("Review deleted.");
+      await loadReviews(gameRow.id);
+    }
+  }
+
+  async function submitReviewComment(
+    event: FormEvent<HTMLFormElement>,
+    reviewId: string
+  ) {
+    event.preventDefault();
+
+    if (!userId) return;
+
+    const content = (commentDrafts[reviewId] ?? "").trim();
+
+    if (!content) return;
+
+    setSaving(true);
+    setMessage("");
+
+    const { error } = await supabase.from("review_comments").insert({
+      review_id: reviewId,
+      user_id: userId,
+      content,
+    });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setCommentDrafts((previous) => ({
+        ...previous,
+        [reviewId]: "",
+      }));
+
+      await loadReviewComments(reviews.map((review) => review.id));
+    }
+
+    setSaving(false);
+  }
+
+  async function saveEditedComment(commentId: number) {
+    if (!userId) return;
+
+    const content = editingCommentContent.trim();
+
+    if (!content) return;
+
+    setSaving(true);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("review_comments")
+      .update({
+        content,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", commentId)
+      .eq("user_id", userId);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setEditingComment(null);
+      setEditingCommentContent("");
+      await loadReviewComments(reviews.map((review) => review.id));
+    }
+
+    setSaving(false);
+  }
+
+  async function deleteReviewComment(commentId: number) {
+    if (!userId) return;
+
+    const confirmed = window.confirm("Delete this comment?");
+    if (!confirmed) return;
+
+    setSaving(true);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("review_comments")
+      .delete()
+      .eq("id", commentId)
+      .eq("user_id", userId);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      await loadReviewComments(reviews.map((review) => review.id));
+    }
+
+    setSaving(false);
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#090810] text-white flex items-center justify-center">
+        Loading game...
+      </div>
+    );
+  }
+
+  if (!game) {
+    return (
+      <div className="min-h-screen bg-[#090810] text-white p-10">
+        <p>{error || "Game not found."}</p>
+        <Link to="/" className="text-purple-400 underline">
+          Back to home
+        </Link>
+      </div>
+    );
+  }
+
+  const cover = coverUrl(game.cover?.image_id);
+  const trailer = trailerUrl(game.videos);
+
+  return (
+    <main className="min-h-screen bg-[#090810] text-white">
+      <div className="max-w-6xl mx-auto px-5 py-10">
+        <Link
+          to="/"
+          state={{ activeTab: returnTab }}
+          aria-label="Back"
+          title="Back"
+          className="group inline-flex h-11 w-11 items-center justify-center rounded-full border border-violet-400/20 bg-violet-500/10 text-violet-300 transition-all duration-300 hover:border-[#e8d5a5]/50 hover:bg-violet-500/20 hover:text-[#e8d5a5] hover:shadow-[0_0_20px_rgba(139,92,246,0.2)]"
+        >
+          <svg
+            className="h-5 w-5 transition-transform duration-300 group-hover:-translate-x-1"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5" />
+            <path d="M12 19l-7-7 7-7" />
+          </svg>
+        </Link>
+
+        <section className="grid md:grid-cols-[280px_1fr] gap-8 mt-8">
+          <div>
+            {cover && (
+              <img
+                src={cover}
+                alt={game.name}
+                className="w-full rounded-2xl shadow-2xl shadow-purple-950/40"
+              />
+            )}
+
+            <button
+              onClick={addToLibrary}
+              disabled={saving || isInLibrary}
+              className="w-full mt-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-950 px-5 py-3 font-semibold"
+            >
+              {isInLibrary
+                ? "✓ Already in my library"
+                : "＋ Add to my library"}
+            </button>
+
+            <Link
+              to="/bibliotheque"
+              className="block text-center mt-3 text-purple-300 hover:text-white"
+            >
+              View my library →
+            </Link>
+          </div>
+
+          <div>
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+              {game.name}
+            </h1>
+
+            {game.first_release_date && (
+              <p className="text-gray-400 mb-4">
+                Release date:{" "}
+                {new Date(
+                  game.first_release_date * 1000
+                ).toLocaleDateString("en-US")}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-2 mb-5">
+              {game.genres?.map((genre) => (
+                <span
+                  key={genre.name}
+                  className="bg-purple-950 border border-purple-800 rounded-full px-3 py-1 text-sm"
+                >
+                  {genre.name}
+                </span>
+              ))}
+            </div>
+
+            <h2 className="text-xl font-semibold mb-2">
+              Platforms
+            </h2>
+
+            <div className="flex flex-wrap gap-2 mb-6">
+              {game.platforms?.map((platform) => (
+                <span
+                  key={platform.name}
+                  className="bg-white/10 rounded-lg px-3 py-2 text-sm text-gray-300"
+                >
+                  {platform.name}
+                </span>
+              ))}
+            </div>
+
+            {game.total_rating != null && (
+              <div className="mb-6">
+                <p className="text-gray-400 text-sm">IGDB Rating</p>
+                <p className="text-3xl font-bold text-purple-300">
+                  {(game.total_rating / 10).toFixed(1)}/10
+                </p>
+              </div>
+            )}
+
+            <h2 className="text-xl font-semibold mb-2">
+              Description
+            </h2>
+
+            <p className="text-gray-300 leading-relaxed">
+              {game.summary || "No description available."}
+            </p>
+          </div>
+        </section>
+
+        {trailer && (
+          <section className="mt-14">
+            <h2 className="text-2xl font-bold mb-5">
+              Trailer
+            </h2>
+
+            <div className="aspect-video overflow-hidden rounded-2xl border border-purple-900">
+              <iframe
+                src={trailer}
+                title={`${game.name} trailer`}
+                className="w-full h-full"
+                allowFullScreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              />
+            </div>
+          </section>
+        )}
+
+        <section className="mt-14">
+          <h2 className="text-2xl font-bold mb-5">
+            Player Reviews
+          </h2>
+
+          <div className="bg-[#171322] border border-purple-900 rounded-2xl p-6 mb-8">
+            <p className="text-gray-400">
+              Average member rating
+            </p>
+
+            <div className="flex items-end gap-3 mt-2">
+              <span className="text-5xl font-bold text-purple-300">
+                {reviews.length ? average.toFixed(1) : "—"}
+              </span>
+              <span className="text-gray-400 mb-2">/10</span>
+            </div>
+
+            <p className="text-gray-400 mt-2">
+              {reviews.length} review
+              {reviews.length !== 1 ? "s" : ""}
+            </p>
+          </div>
+
+          <h3 className="text-xl font-semibold mb-4">
+            {editingReview ? "Edit my review" : "Write a review"}
+          </h3>
+
+          {userId ? (
+            <form
+              onSubmit={submitReview}
+              className="bg-[#171322] border border-purple-900 rounded-2xl p-6 mb-10"
+            >
+              <label className="block mb-2 text-gray-300">
+                Your rating out of 10
+              </label>
+
+              <select
+                value={rating}
+                onChange={(event) =>
+                  setRating(Number(event.target.value))
+                }
+                className="bg-[#090810] border border-purple-800 rounded-lg p-3 mb-5 w-full"
+              >
+                {Array.from(
+                  { length: 10 },
+                  (_, index) => index + 1
+                ).map((number) => (
+                  <option key={number} value={number}>
+                    {number}/10
+                  </option>
+                ))}
+              </select>
+
+              <label className="block mb-2 text-gray-300">
+                Your comment
+              </label>
+
+              <textarea
+                value={comment}
+                onChange={(event) =>
+                  setComment(event.target.value)
+                }
+                placeholder="What do you think about this game?"
+                rows={4}
+                className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 mb-5"
+              />
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="bg-purple-600 hover:bg-purple-500 rounded-lg px-6 py-3 font-semibold disabled:opacity-50"
+                >
+                  {saving
+                    ? "Publishing..."
+                    : editingReview
+                      ? "Save changes"
+                      : "Publish review"}
+                </button>
+
+                {editingReview && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingReview(null);
+                      setComment("");
+                      setRating(10);
+                    }}
+                    className="bg-white/10 rounded-lg px-6 py-3"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+          ) : (
+            <p className="text-gray-400 mb-8">
+              Sign in to publish a review.
+            </p>
+          )}
+
+          {message && (
+            <p className="text-purple-300 mb-5">{message}</p>
+          )}
+
+          {error && (
+            <p className="text-red-400 mb-5">{error}</p>
+          )}
+
+          <h3 className="text-xl font-semibold mb-4">
+            Member Reviews
+          </h3>
+
+          {reviews.length === 0 ? (
+            <p className="text-gray-400 mb-8">
+              No member reviews yet.
+            </p>
+          ) : (
+            <div className="space-y-5 mb-10">
+              {reviews.map((review) => {
+                const reviewerName =
+                  review.display_name ||
+                  review.username ||
+                  (review.user_id === userId ? "You" : "Member");
+
+                const initial = reviewerName
+                  .charAt(0)
+                  .toUpperCase();
+
+                const commentsForReview =
+                  reviewComments[review.id] ?? [];
+
+                return (
+                  <article
+                    key={review.id}
+                    className="bg-[#171322] border border-purple-900/70 hover:border-purple-700 rounded-2xl p-5 transition-colors"
+                  >
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {review.username ? (
+                          <Link
+                            to={`/profile/${review.username}`}
+                            className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold"
+                          >
+                            {review.avatar_url ? (
+                              <img
+                                src={review.avatar_url}
+                                alt={reviewerName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              initial
+                            )}
+                          </Link>
+                        ) : (
+                          <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold">
+                            {review.avatar_url ? (
+                              <img
+                                src={review.avatar_url}
+                                alt={reviewerName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              initial
+                            )}
+                          </div>
+                        )}
+
+                        <div className="min-w-0">
+                          {review.username ? (
+                            <Link
+                              to={`/profile/${review.username}`}
+                              className="font-semibold text-white hover:text-purple-300 transition-colors"
+                            >
+                              {reviewerName}
+                            </Link>
+                          ) : (
+                            <p className="font-semibold text-white">
+                              {reviewerName}
+                            </p>
+                          )}
+
+                          {review.username && (
+                            <p className="text-[#c6a568] text-xs">
+                              @{review.username}
+                            </p>
+                          )}
+
+                          <p className="text-gray-500 text-xs mt-1">
+                            {new Date(
+                              review.created_at
+                            ).toLocaleDateString("en-US", {
+                              year: "numeric",
+                              month: "long",
+                              day: "numeric",
+                            })}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex-shrink-0 text-right">
+                        <span className="inline-flex items-center gap-1 bg-purple-950/70 border border-purple-800/70 rounded-lg px-3 py-2 text-lg font-bold text-purple-300">
+                          {review.rating}
+                          <span className="text-xs text-purple-400">
+                            /10
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {review.comment && (
+                      <p className="text-gray-300 mt-5 leading-relaxed whitespace-pre-wrap">
+                        {review.comment}
+                      </p>
+                    )}
+
+                    {review.user_id === userId && (
+                      <div className="flex gap-5 mt-5 pt-4 border-t border-white/5 text-sm">
+                        <button
+                          onClick={() => startEditing(review)}
+                          className="text-purple-300 hover:text-white transition-colors"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          onClick={() => deleteReview(review.id)}
+                          className="text-red-400 hover:text-red-300 transition-colors"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="mt-6 pt-5 border-t border-purple-900/50">
+                      <h4 className="text-sm font-semibold text-gray-200 mb-4">
+                        Discussion ({commentsForReview.length})
+                      </h4>
+
+                      {commentsForReview.length > 0 && (
+                        <div className="space-y-4 mb-5">
+                          {commentsForReview.map((reviewComment) => {
+                            const commentAuthor =
+                              reviewComment.display_name ||
+                              reviewComment.username ||
+                              (reviewComment.user_id === userId
+                                ? "You"
+                                : "Member");
+
+                            const commentInitial = commentAuthor
+                              .charAt(0)
+                              .toUpperCase();
+
+                            const isEditing =
+                              editingComment === reviewComment.id;
+
+                            return (
+                              <div
+                                key={reviewComment.id}
+                                className="flex gap-3"
+                              >
+                                {reviewComment.username ? (
+                                  <Link
+                                    to={`/profile/${reviewComment.username}`}
+                                    className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/30 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-sm font-semibold"
+                                  >
+                                    {reviewComment.avatar_url ? (
+                                      <img
+                                        src={reviewComment.avatar_url}
+                                        alt={commentAuthor}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      commentInitial
+                                    )}
+                                  </Link>
+                                ) : (
+                                  <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/30 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-sm font-semibold">
+                                    {reviewComment.avatar_url ? (
+                                      <img
+                                        src={reviewComment.avatar_url}
+                                        alt={commentAuthor}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      commentInitial
+                                    )}
+                                  </div>
+                                )}
+
+                                <div className="flex-1 min-w-0 bg-[#090810]/70 rounded-xl p-3">
+                                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                                    {reviewComment.username ? (
+                                      <Link
+                                        to={`/profile/${reviewComment.username}`}
+                                        className="text-sm font-semibold text-white hover:text-purple-300"
+                                      >
+                                        {commentAuthor}
+                                      </Link>
+                                    ) : (
+                                      <span className="text-sm font-semibold text-white">
+                                        {commentAuthor}
+                                      </span>
+                                    )}
+
+                                    {reviewComment.username && (
+                                      <span className="text-xs text-[#c6a568]">
+                                        @{reviewComment.username}
+                                      </span>
+                                    )}
+
+                                    <span className="text-xs text-gray-500">
+                                      {new Date(
+                                        reviewComment.created_at
+                                      ).toLocaleDateString("en-US")}
+                                    </span>
+
+                                    {reviewComment.updated_at !==
+                                      reviewComment.created_at && (
+                                      <span className="text-xs text-gray-500">
+                                        Edited
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {isEditing ? (
+                                    <div>
+                                      <textarea
+                                        value={editingCommentContent}
+                                        onChange={(event) =>
+                                          setEditingCommentContent(
+                                            event.target.value
+                                          )
+                                        }
+                                        rows={3}
+                                        className="w-full bg-[#171322] border border-purple-800 rounded-lg p-3 text-sm mb-3"
+                                      />
+
+                                      <div className="flex gap-3 text-sm">
+                                        <button
+                                          type="button"
+                                          disabled={saving}
+                                          onClick={() =>
+                                            saveEditedComment(
+                                              reviewComment.id
+                                            )
+                                          }
+                                          className="text-purple-300 hover:text-white disabled:opacity-50"
+                                        >
+                                          Save
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingComment(null);
+                                            setEditingCommentContent("");
+                                          }}
+                                          className="text-gray-400 hover:text-white"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-gray-300 whitespace-pre-wrap break-words">
+                                      {reviewComment.content}
+                                    </p>
+                                  )}
+
+                                  {reviewComment.user_id === userId &&
+                                    !isEditing && (
+                                      <div className="flex gap-4 mt-3 text-xs">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingComment(
+                                              reviewComment.id
+                                            );
+                                            setEditingCommentContent(
+                                              reviewComment.content
+                                            );
+                                          }}
+                                          className="text-purple-300 hover:text-white"
+                                        >
+                                          Edit
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            deleteReviewComment(
+                                              reviewComment.id
+                                            )
+                                          }
+                                          className="text-red-400 hover:text-red-300"
+                                        >
+                                          Delete
+                                        </button>
+                                      </div>
+                                    )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {userId ? (
+                        <form
+                          onSubmit={(event) =>
+                            submitReviewComment(event, review.id)
+                          }
+                          className="flex flex-col sm:flex-row gap-3"
+                        >
+                          <textarea
+                            value={commentDrafts[review.id] ?? ""}
+                            onChange={(event) =>
+                              setCommentDrafts((previous) => ({
+                                ...previous,
+                                [review.id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Write a comment..."
+                            rows={2}
+                            className="flex-1 min-w-0 bg-[#090810] border border-purple-900 rounded-xl p-3 text-sm focus:outline-none focus:border-purple-500"
+                          />
+
+                          <button
+                            type="submit"
+                            disabled={
+                              saving ||
+                              !(commentDrafts[review.id] ?? "").trim()
+                            }
+                            className="self-end sm:self-auto bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl px-5 py-3 text-sm font-semibold transition-colors"
+                          >
+                            Reply
+                          </button>
+                        </form>
+                      ) : (
+                        <p className="text-xs text-gray-500">
+                          Sign in to join the discussion.
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -1,1499 +1,1427 @@
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { useSession } from "../lib/useSession";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import Logo from "./Logo";
 
-type ProfileData = {
-  username: string;
-  display_name: string;
-  avatar_url: string;
-  banner_url: string;
-  bio: string;
-  is_public: boolean;
-};
+const links = [
+  { to: "/", label: "Home", icon: "home" },
+  { to: "/bibliotheque", label: "Library", icon: "library" },
+  { to: "/activity", label: "Activity", icon: "activity" },
+  { to: "/statistiques", label: "Statistics", icon: "statistics" },
+  { to: "/amis", label: "Friends", icon: "friends" },
+];
 
-type Achievement = {
+type Notification = {
   id: number;
-  slug: string;
-  name: string;
-  description: string;
-  icon: string;
-  rarity: "Common" | "Rare" | "Epic" | "Legendary";
-  requirement_type: "games_added" | "games_completed";
-  requirement_value: number;
+  type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
 };
 
-type UnlockedAchievement = {
-  achievement_id: number;
-  unlocked_at: string;
-};
-
-const emptyProfile: ProfileData = {
-  username: "",
-  display_name: "",
-  avatar_url: "",
-  banner_url: "",
-  bio: "",
-  is_public: true,
-};
-
-const CROP_SIZE = 280;
-
-export default function Profile() {
-  const { session } = useSession();
-  const navigate = useNavigate();
-
-  const [profile, setProfile] = useState<ProfileData>(emptyProfile);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [uploadingBanner, setUploadingBanner] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
-  const [unlocked, setUnlocked] = useState<UnlockedAchievement[]>([]);
-  const [totalGames, setTotalGames] = useState(0);
-  const [completedGames, setCompletedGames] = useState(0);
-  const [achievementError, setAchievementError] = useState("");
-
-  const [cropSrc, setCropSrc] = useState("");
-  const [cropImage, setCropImage] = useState<HTMLImageElement | null>(null);
-  const [cropZoom, setCropZoom] = useState(1);
-  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
-  const [cropping, setCropping] = useState(false);
-
-  const avatarInput = useRef<HTMLInputElement>(null);
-  const bannerInput = useRef<HTMLInputElement>(null);
-  const cropArea = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    offsetX: number;
-    offsetY: number;
-  } | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadProfile() {
-      if (!session?.user) {
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-
-      const [
-        { data: profileData, error: profileError },
-        { data: achievementData, error: achievementFetchError },
-        { data: unlockedData, error: unlockedFetchError },
-        { data: userGames, error: gamesFetchError },
-      ] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .maybeSingle(),
-
-        supabase
-          .from("achievements")
-          .select("*")
-          .order("requirement_value"),
-
-        supabase
-          .from("user_achievements")
-          .select("achievement_id, unlocked_at")
-          .eq("user_id", session.user.id)
-          .order("unlocked_at", { ascending: false }),
-
-        supabase
-          .from("user_games")
-          .select("status")
-          .eq("user_id", session.user.id),
-      ]);
-
-      if (cancelled) return;
-
-      if (profileError) {
-        setError(profileError.message);
-      } else if (profileData) {
-        setProfile({
-          username: profileData.username ?? "",
-          display_name: profileData.display_name ?? "",
-          avatar_url: profileData.avatar_url ?? "",
-          banner_url: profileData.banner_url ?? "",
-          bio: profileData.bio ?? "",
-          is_public: profileData.is_public ?? true,
-        });
-      }
-
-      if (
-        achievementFetchError ||
-        unlockedFetchError ||
-        gamesFetchError
-      ) {
-        setAchievementError("Unable to load your achievements.");
-      } else {
-        setAchievements((achievementData ?? []) as Achievement[]);
-        setUnlocked((unlockedData ?? []) as UnlockedAchievement[]);
-
-        const gameList = userGames ?? [];
-        setTotalGames(gameList.length);
-        setCompletedGames(
-          gameList.filter((game) => game.status === "Terminé").length
-        );
-      }
-
-      setLoading(false);
-    }
-
-    loadProfile();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [session]);
-
-  useEffect(() => {
-    return () => {
-      if (cropSrc) URL.revokeObjectURL(cropSrc);
-    };
-  }, [cropSrc]);
-
-  async function handleSignOut() {
-    if (signingOut) return;
-
-    setSigningOut(true);
-    setError("");
-
-    const { error: signOutError } = await supabase.auth.signOut();
-
-    if (signOutError) {
-      setError(signOutError.message);
-      setSigningOut(false);
-      return;
-    }
-
-    navigate("/connexion", { replace: true });
-  }
-
-  function updateField<K extends keyof ProfileData>(
-    field: K,
-    value: ProfileData[K]
-  ) {
-    setProfile((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  }
-
-  function closeCropper() {
-    if (cropping) return;
-
-    setCropSrc("");
-    setCropImage(null);
-    setCropZoom(1);
-    setCropOffset({ x: 0, y: 0 });
-    dragRef.current = null;
-
-    if (avatarInput.current) {
-      avatarInput.current.value = "";
-    }
-  }
-
-  function handleAvatarSelection(file: File) {
-    setError("");
-    setSuccess("");
-
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/gif",
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, PNG, WebP and GIF images are supported.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Your image must be smaller than 5 MB.");
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-    const image = new Image();
-
-    image.onload = () => {
-      setCropSrc(objectUrl);
-      setCropImage(image);
-      setCropZoom(1);
-      setCropOffset({ x: 0, y: 0 });
-    };
-
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      setError("Unable to open this image.");
-    };
-
-    image.src = objectUrl;
-  }
-
-  const baseScale = cropImage
-    ? Math.max(
-        CROP_SIZE / cropImage.naturalWidth,
-        CROP_SIZE / cropImage.naturalHeight
-      )
-    : 1;
-
-  const displayedWidth = cropImage
-    ? cropImage.naturalWidth * baseScale * cropZoom
-    : CROP_SIZE;
-
-  const displayedHeight = cropImage
-    ? cropImage.naturalHeight * baseScale * cropZoom
-    : CROP_SIZE;
-
-  function clampOffset(x: number, y: number, zoom = cropZoom) {
-    if (!cropImage) return { x: 0, y: 0 };
-
-    const width = cropImage.naturalWidth * baseScale * zoom;
-    const height = cropImage.naturalHeight * baseScale * zoom;
-
-    const maxX = Math.max(0, (width - CROP_SIZE) / 2);
-    const maxY = Math.max(0, (height - CROP_SIZE) / 2);
-
-    return {
-      x: Math.max(-maxX, Math.min(maxX, x)),
-      y: Math.max(-maxY, Math.min(maxY, y)),
-    };
-  }
-
-  function handleCropPointerDown(
-    event: React.PointerEvent<HTMLDivElement>
-  ) {
-    if (!cropArea.current || cropping) return;
-
-    event.preventDefault();
-    cropArea.current.setPointerCapture(event.pointerId);
-
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      offsetX: cropOffset.x,
-      offsetY: cropOffset.y,
-    };
-  }
-
-  function handleCropPointerMove(
-    event: React.PointerEvent<HTMLDivElement>
-  ) {
-    const drag = dragRef.current;
-
-    if (!drag || drag.pointerId !== event.pointerId) return;
-
-    const x = drag.offsetX + event.clientX - drag.startX;
-    const y = drag.offsetY + event.clientY - drag.startY;
-
-    setCropOffset(clampOffset(x, y));
-  }
-
-  function handleCropPointerUp(
-    event: React.PointerEvent<HTMLDivElement>
-  ) {
-    if (dragRef.current?.pointerId === event.pointerId) {
-      dragRef.current = null;
-    }
-  }
-
-  function handleZoomChange(value: number) {
-    const nextZoom = Number(value.toFixed(2));
-    setCropZoom(nextZoom);
-    setCropOffset((current) =>
-      clampOffset(current.x, current.y, nextZoom)
-    );
-  }
-
-  async function confirmAvatarCrop() {
-    if (!cropImage || !session?.user || cropping) return;
-
-    setCropping(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const canvas = document.createElement("canvas");
-      const outputSize = 512;
-
-      canvas.width = outputSize;
-      canvas.height = outputSize;
-
-      const context = canvas.getContext("2d");
-
-      if (!context) {
-        throw new Error("Unable to process this image.");
-      }
-
-      const imageWidth = displayedWidth;
-      const imageHeight = displayedHeight;
-
-      const imageX =
-        (CROP_SIZE - imageWidth) / 2 + cropOffset.x;
-
-      const imageY =
-        (CROP_SIZE - imageHeight) / 2 + cropOffset.y;
-
-      const scaleToOutput = outputSize / CROP_SIZE;
-
-      context.drawImage(
-        cropImage,
-        imageX * scaleToOutput,
-        imageY * scaleToOutput,
-        imageWidth * scaleToOutput,
-        imageHeight * scaleToOutput
+type IconName =
+  | "home"
+  | "library"
+  | "activity"
+  | "statistics"
+  | "friends"
+  | "profile";
+
+function NavIcon({ name }: { name: IconName }) {
+  const common = {
+    width: 21,
+    height: 21,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
+  switch (name) {
+    case "home":
+      return (
+        <svg {...common}>
+          <path d="m3 10 9-7 9 7" />
+          <path d="M5 9v11h14V9" />
+          <path d="M9 20v-6h6v6" />
+        </svg>
       );
 
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((result) => {
-          if (result) resolve(result);
-          else reject(new Error("Unable to create the cropped image."));
-        }, "image/png");
-      });
-
-      const croppedFile = new File(
-        [blob],
-        `avatar-${Date.now()}.png`,
-        { type: "image/png" }
+    case "library":
+      return (
+        <svg {...common}>
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+          <path d="M8 7h8M8 11h8" />
+        </svg>
       );
 
-      setCropSrc("");
-      setCropImage(null);
-      setCropZoom(1);
-      setCropOffset({ x: 0, y: 0 });
-
-      await uploadImage(croppedFile, "avatar");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Image cropping failed. Please try again."
+    case "activity":
+      return (
+        <svg {...common}>
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
+        </svg>
       );
-    } finally {
-      setCropping(false);
 
-      if (avatarInput.current) {
-        avatarInput.current.value = "";
-      }
-    }
-  }
-
-  async function uploadImage(
-    file: File,
-    type: "avatar" | "banner"
-  ) {
-    if (!session?.user) return;
-
-    setError("");
-    setSuccess("");
-
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image.");
-      return;
-    }
-
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/gif",
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, PNG, WebP and GIF images are supported.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Your image must be smaller than 5 MB.");
-      return;
-    }
-
-    if (type === "avatar") {
-      setUploadingAvatar(true);
-    } else {
-      setUploadingBanner(true);
-    }
-
-    try {
-      const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const filePath = `${session.user.id}/${type}-${Date.now()}.${extension}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("profile-media")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: file.type,
-        });
-
-      if (uploadError) throw uploadError;
-
-      const { data: publicUrlData } = supabase.storage
-        .from("profile-media")
-        .getPublicUrl(filePath);
-
-      const imageUrl = publicUrlData.publicUrl;
-
-      const updatedProfile = {
-        ...profile,
-        [type === "avatar" ? "avatar_url" : "banner_url"]: imageUrl,
-      };
-
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .upsert(
-          {
-            id: session.user.id,
-            username: updatedProfile.username.trim().toLowerCase(),
-            display_name: updatedProfile.display_name.trim(),
-            avatar_url: updatedProfile.avatar_url || null,
-            banner_url: updatedProfile.banner_url || null,
-            bio: updatedProfile.bio.trim(),
-            is_public: updatedProfile.is_public,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        );
-
-      if (updateError) throw updateError;
-
-      setProfile(updatedProfile);
-      setSuccess(
-        type === "avatar"
-          ? "Avatar uploaded successfully!"
-          : "Banner uploaded successfully!"
+    case "statistics":
+      return (
+        <svg {...common}>
+          <path d="M4 19V5" />
+          <path d="M4 19h17" />
+          <rect x="7" y="11" width="3" height="6" rx=".5" />
+          <rect x="13" y="7" width="3" height="10" rx=".5" />
+          <rect x="19" y="3" width="2" height="14" rx=".5" />
+        </svg>
       );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Image upload failed. Please try again."
+
+    case "friends":
+      return (
+        <svg {...common}>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
       );
-    } finally {
-      setUploadingAvatar(false);
-      setUploadingBanner(false);
-    }
-  }
 
-  async function saveProfile(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    if (!session?.user) return;
-
-    setSaving(true);
-    setError("");
-    setSuccess("");
-
-    const username = profile.username.trim().toLowerCase();
-
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-      setError(
-        "Username must contain 3 to 20 characters: letters, numbers or underscores."
+    case "profile":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 21a7 7 0 0 1 14 0" />
+        </svg>
       );
-      setSaving(false);
-      return;
-    }
-
-    const { error } = await supabase.from("profiles").upsert(
-      {
-        id: session.user.id,
-        username,
-        display_name: profile.display_name.trim(),
-        avatar_url: profile.avatar_url || null,
-        banner_url: profile.banner_url || null,
-        bio: profile.bio.trim(),
-        is_public: profile.is_public,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "id" }
-    );
-
-    setSaving(false);
-
-    if (error) {
-      setError(
-        error.code === "23505"
-          ? "This username is already taken."
-          : error.message
-      );
-      return;
-    }
-
-    setProfile((current) => ({ ...current, username }));
-    setSuccess("Your profile has been updated successfully.");
   }
+}
 
-  if (loading) {
-    return <section className="block">Loading your profile...</section>;
-  }
-
-  if (!session) {
-    return (
-      <section className="block">
-        <h2>Sign in required</h2>
-        <p>Please sign in to manage your profile.</p>
-      </section>
-    );
-  }
-
-  const initial =
-    profile.display_name.trim().charAt(0).toUpperCase() ||
-    profile.username.charAt(0).toUpperCase() ||
-    "?";
-
-  function getProgress(achievement: Achievement) {
-    const current =
-      achievement.requirement_type === "games_added"
-        ? totalGames
-        : completedGames;
-
-    return Math.min(
-      100,
-      Math.round((current / achievement.requirement_value) * 100)
-    );
-  }
-
-  function getCurrentValue(achievement: Achievement) {
-    return achievement.requirement_type === "games_added"
-      ? totalGames
-      : completedGames;
-  }
-
+function LuxuryBell() {
   return (
-    <div style={containerStyle}>
-      <div style={{ marginBottom: 30 }}>
-        <p style={eyebrowStyle}>INFINITE VAULT / ACCOUNT</p>
-        <h1 style={titleStyle}>My Profile</h1>
-        <p style={{ color: "#9b91a6" }}>
-          Customize your identity in the Infinite Vault community.
-        </p>
-      </div>
-
-      <div style={previewCard}>
-        <div
-          style={{
-            height: 190,
-            background: profile.banner_url
-              ? `linear-gradient(rgba(8,7,11,.15),rgba(8,7,11,.5)), url("${profile.banner_url}") center/cover`
-              : "linear-gradient(120deg, #21152e, #100d14 60%, #382a20)",
-          }}
-        />
-
-        <div style={identityRow}>
-          <div style={avatarPreview}>
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Profile avatar"
-                style={imageStyle}
-              />
-            ) : (
-              initial
-            )}
-          </div>
-
-          <div style={{ paddingTop: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 21 }}>
-              {profile.display_name || "Your display name"}
-            </h2>
-            <p style={{ color: "#b69b6b", margin: "5px 0 0" }}>
-              @{profile.username || "username"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <section style={achievementSectionStyle}>
-        <div style={achievementHeaderStyle}>
-          <div>
-            <p style={eyebrowStyle}>REWARDS & MILESTONES</p>
-            <h2 style={sectionTitle}>My Achievements</h2>
-            <p style={helperStyle}>
-              Track your progress and collect every reward.
-            </p>
-          </div>
-
-          <div style={achievementCounterStyle}>
-            <strong>{unlocked.length}</strong>
-            <span> / {achievements.length}</span>
-          </div>
-        </div>
-
-        <div style={achievementStatsStyle}>
-          <div>
-            <strong style={statNumberStyle}>{totalGames}</strong>
-            <span style={statLabelStyle}>Games added</span>
-          </div>
-
-          <div>
-            <strong style={statNumberStyle}>{completedGames}</strong>
-            <span style={statLabelStyle}>Games completed</span>
-          </div>
-
-          <div>
-            <strong style={statNumberStyle}>
-              {Math.max(0, achievements.length - unlocked.length)}
-            </strong>
-            <span style={statLabelStyle}>Still locked</span>
-          </div>
-        </div>
-
-        {achievementError ? (
-          <p style={{ color: "#f08c8c" }}>{achievementError}</p>
-        ) : achievements.length === 0 ? (
-          <p style={emptyStyle}>No achievements available yet.</p>
-        ) : (
-          <div style={achievementGridStyle}>
-            {achievements.map((achievement) => {
-              const unlockedAchievement = unlocked.find(
-                (item) => item.achievement_id === achievement.id
-              );
-
-              const isUnlocked = Boolean(unlockedAchievement);
-              const progress = getProgress(achievement);
-              const rarityStyle = rarityStyles[achievement.rarity];
-
-              return (
-                <div
-                  key={achievement.id}
-                  style={{
-                    ...achievementCardStyle,
-                    opacity: isUnlocked ? 1 : 0.65,
-                    borderColor: isUnlocked
-                      ? rarityStyle.border
-                      : "rgba(198,165,104,0.12)",
-                  }}
-                >
-                  <div style={achievementTopStyle}>
-                    <div
-                      style={{
-                        ...achievementIconStyle,
-                        color: isUnlocked ? rarityStyle.color : "#77717f",
-                        background: isUnlocked
-                          ? rarityStyle.background
-                          : "#19151e",
-                      }}
-                    >
-                      {isUnlocked ? achievement.icon : "🔒"}
-                    </div>
-
-                    <span
-                      style={{
-                        ...rarityBadgeStyle,
-                        color: rarityStyle.color,
-                        borderColor: rarityStyle.border,
-                      }}
-                    >
-                      {achievement.rarity}
-                    </span>
-                  </div>
-
-                  <h3 style={achievementNameStyle}>
-                    {achievement.name}
-                  </h3>
-
-                  <p style={achievementDescriptionStyle}>
-                    {achievement.description}
-                  </p>
-
-                  {isUnlocked ? (
-                    <p style={unlockedDateStyle}>
-                      <span style={{ color: "#9bd5a5" }}>✓ Unlocked</span>
-                      {" · "}
-                      {new Date(
-                        unlockedAchievement!.unlocked_at
-                      ).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </p>
-                  ) : (
-                    <div style={{ marginTop: 16 }}>
-                      <div style={progressHeaderStyle}>
-                        <span>Progress</span>
-                        <span>
-                          {Math.min(
-                            getCurrentValue(achievement),
-                            achievement.requirement_value
-                          )}{" "}
-                          / {achievement.requirement_value}
-                        </span>
-                      </div>
-
-                      <div style={progressTrackStyle}>
-                        <div
-                          style={{
-                            ...progressFillStyle,
-                            width: `${progress}%`,
-                            background: rarityStyle.color,
-                          }}
-                        />
-                      </div>
-
-                      <p style={lockedTextStyle}>Not unlocked yet</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <form onSubmit={saveProfile} style={formStyle}>
-        <h2 style={sectionTitle}>Profile information</h2>
-
-        <div style={uploadGrid}>
-          <div style={uploadCard}>
-            <div style={uploadImagePreview}>
-              {profile.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt="Avatar preview"
-                  style={imageStyle}
-                />
-              ) : (
-                <span style={{ fontSize: 32, color: "#c6a568" }}>＋</span>
-              )}
-            </div>
-
-            <div>
-              <strong>Profile avatar</strong>
-              <p style={helperStyle}>JPG, PNG, WebP or GIF · Max 5 MB</p>
-              <button
-                type="button"
-                className="btn"
-                disabled={uploadingAvatar}
-                onClick={() => avatarInput.current?.click()}
-              >
-                {uploadingAvatar ? "Uploading..." : "Upload avatar"}
-              </button>
-              <input
-                ref={avatarInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleAvatarSelection(file);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-          </div>
-
-          <div style={uploadCard}>
-            <div
-              style={{
-                ...uploadImagePreview,
-                width: 120,
-                height: 76,
-                borderRadius: 7,
-              }}
-            >
-              {profile.banner_url ? (
-                <img
-                  src={profile.banner_url}
-                  alt="Banner preview"
-                  style={imageStyle}
-                />
-              ) : (
-                <span style={{ fontSize: 28, color: "#c6a568" }}>＋</span>
-              )}
-            </div>
-
-            <div>
-              <strong>Profile banner</strong>
-              <p style={helperStyle}>JPG, PNG, WebP or GIF · Max 5 MB</p>
-              <button
-                type="button"
-                className="btn"
-                disabled={uploadingBanner}
-                onClick={() => bannerInput.current?.click()}
-              >
-                {uploadingBanner ? "Uploading..." : "Upload banner"}
-              </button>
-              <input
-                ref={bannerInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void uploadImage(file, "banner");
-                  e.target.value = "";
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label>Username</label>
-          <input
-            value={profile.username}
-            onChange={(e) => updateField("username", e.target.value)}
-            placeholder="Your username"
-            maxLength={20}
-            required
-            style={fieldStyle}
-          />
-          <small style={helperStyle}>
-            3–20 characters. Letters, numbers and underscores only.
-          </small>
-        </div>
-
-        <div>
-          <label>Display name</label>
-          <input
-            value={profile.display_name}
-            onChange={(e) => updateField("display_name", e.target.value)}
-            placeholder="Your display name"
-            maxLength={40}
-            style={fieldStyle}
-          />
-        </div>
-
-        <div>
-          <label>Biography</label>
-          <textarea
-            value={profile.bio}
-            onChange={(e) => updateField("bio", e.target.value)}
-            placeholder="Tell the community about yourself..."
-            maxLength={300}
-            rows={4}
-            style={{ ...fieldStyle, resize: "vertical" }}
-          />
-          <small style={helperStyle}>
-            {profile.bio.length}/300 characters
-          </small>
-        </div>
-
-        <div style={privacyCard}>
-          <div>
-            <strong>Public profile</strong>
-            <p style={helperStyle}>
-              Allow other members to discover your profile.
-            </p>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={profile.is_public}
-            onChange={(e) => updateField("is_public", e.target.checked)}
-            style={{ width: 20, height: 20, accentColor: "#c6a568" }}
-          />
-        </div>
-
-        {error && <p style={{ color: "#f08c8c" }}>{error}</p>}
-        {success && <p style={{ color: "#9bd5a5" }}>{success}</p>}
-
-        <button type="submit" className="btn" disabled={saving}>
-          {saving ? "Saving..." : "Save profile"}
-        </button>
-      </form>
-
-      {/* DISCONNECT - full-width gold bar below Save Profile */}
-      <button
-        type="button"
-        onClick={handleSignOut}
-        disabled={signingOut}
-        style={{
-          ...disconnectButtonStyle,
-          opacity: signingOut ? 0.6 : 1,
-          cursor: signingOut ? "wait" : "pointer",
-        }}
-      >
-        {signingOut ? "DISCONNECTING..." : "DISCONNECT"}
-      </button>
-
-      {cropSrc && cropImage && (
-        <div
-          style={cropOverlayStyle}
-          onMouseDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              !cropping
-            ) {
-              closeCropper();
-            }
-          }}
+    <svg
+      width="23"
+      height="23"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M18 8.5C18 5.19 15.76 3 12 3C8.24 3 6 5.19 6 8.5C6 15 3.5 16 3.5 17H20.5C20.5 16 18 15 18 8.5Z"
+        stroke="url(#bellGold)"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.5 20C10.05 20.85 10.96 21.3 12 21.3C13.04 21.3 13.95 20.85 14.5 20"
+        stroke="#C6A568"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 3V2"
+        stroke="#C6A568"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <defs>
+        <linearGradient
+          id="bellGold"
+          x1="3.5"
+          y1="3"
+          x2="20.5"
+          y2="20"
+          gradientUnits="userSpaceOnUse"
         >
-          <div style={cropModalStyle}>
-            <div style={cropAccentStyle} />
-
-            <div style={cropModalContentStyle}>
-              <div style={cropHeadingStyle}>
-                <div>
-                  <p style={eyebrowStyle}>INFINITE VAULT / AVATAR</p>
-                  <h2 style={cropTitleStyle}>Adjust your photo</h2>
-                  <p style={helperStyle}>
-                    Drag the image to position it and zoom to adjust the crop.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={closeCropper}
-                  disabled={cropping}
-                  style={cropCloseStyle}
-                  aria-label="Close cropper"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div
-                ref={cropArea}
-                style={cropViewportStyle}
-                onPointerDown={handleCropPointerDown}
-                onPointerMove={handleCropPointerMove}
-                onPointerUp={handleCropPointerUp}
-                onPointerCancel={handleCropPointerUp}
-                onLostPointerCapture={handleCropPointerUp}
-              >
-                <img
-                  src={cropSrc}
-                  alt="Crop preview"
-                  draggable={false}
-                  style={{
-                    position: "absolute",
-                    width: displayedWidth,
-                    height: displayedHeight,
-                    maxWidth: "none",
-                    maxHeight: "none",
-                    left: "50%",
-                    top: "50%",
-                    transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px))`,
-                    pointerEvents: "none",
-                    userSelect: "none",
-                  }}
-                />
-
-                <div style={cropCircleGuideStyle} />
-              </div>
-
-              <p style={cropHintStyle}>
-                <span>↔</span> Drag to reposition your photo
-              </p>
-
-              <div style={zoomControlStyle}>
-                <span style={zoomLabelStyle}>−</span>
-                <input
-                  type="range"
-                  min="1"
-                  max="3"
-                  step="0.01"
-                  value={cropZoom}
-                  onChange={(e) => handleZoomChange(Number(e.target.value))}
-                  style={zoomSliderStyle}
-                  aria-label="Zoom photo"
-                />
-                <span style={zoomLabelStyle}>＋</span>
-                <span style={zoomValueStyle}>
-                  {Math.round(cropZoom * 100)}%
-                </span>
-              </div>
-
-              <div style={cropActionsStyle}>
-                <button
-                  type="button"
-                  onClick={closeCropper}
-                  disabled={cropping}
-                  style={cropCancelButtonStyle}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  onClick={confirmAvatarCrop}
-                  disabled={cropping}
-                  style={cropConfirmButtonStyle}
-                >
-                  {cropping ? "Uploading..." : "Save Photo"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+          <stop stopColor="#F0D9A5" />
+          <stop offset=".5" stopColor="#C6A568" />
+          <stop offset="1" stopColor="#8B6B3F" />
+        </linearGradient>
+      </defs>
+    </svg>
   );
 }
 
-const rarityStyles: Record<
-  Achievement["rarity"],
-  { color: string; background: string; border: string }
-> = {
-  Common: {
-    color: "#c4c0ca",
-    background: "rgba(196,192,202,0.1)",
-    border: "rgba(196,192,202,0.3)",
-  },
-  Rare: {
-    color: "#65a9ed",
-    background: "rgba(101,169,237,0.1)",
-    border: "rgba(101,169,237,0.3)",
-  },
-  Epic: {
-    color: "#b18aef",
-    background: "rgba(177,138,239,0.1)",
-    border: "rgba(177,138,239,0.3)",
-  },
-  Legendary: {
-    color: "#e5bf72",
-    background: "rgba(229,191,114,0.1)",
-    border: "rgba(229,191,114,0.35)",
-  },
-};
+export default function Navbar() {
+  const navigate = useNavigate();
 
-const containerStyle: React.CSSProperties = {
-  maxWidth: 1050,
-  margin: "50px auto",
-  padding: "0 22px 60px",
-  color: "#eee8f5",
-};
+  const [userId, setUserId] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [profilePanelOpen, setProfilePanelOpen] = useState(false);
+  const [achievementToast, setAchievementToast] =
+    useState<Notification | null>(null);
 
-const eyebrowStyle: React.CSSProperties = {
-  color: "#c6a568",
-  letterSpacing: 4,
-  fontSize: 11,
-  fontWeight: 700,
-};
+  const seenIds = useRef<Set<number> | null>(null);
 
-const titleStyle: React.CSSProperties = {
-  fontFamily: "Cinzel, serif",
-  fontSize: 34,
-  fontWeight: 500,
-  margin: "10px 0",
-};
+  const unreadCount = notifications.filter(
+    (notification) => !notification.is_read
+  ).length;
 
-const previewCard: React.CSSProperties = {
-  border: "1px solid rgba(198,165,104,0.25)",
-  borderRadius: 12,
-  overflow: "hidden",
-  background: "#100d14",
-  marginBottom: 30,
-};
+  useEffect(() => {
+    let mounted = true;
 
-const identityRow: React.CSSProperties = {
-  padding: "0 28px 25px",
-  display: "flex",
-  alignItems: "center",
-  gap: 20,
-  flexWrap: "wrap",
-};
+    supabase.auth.getUser().then(({ data }) => {
+      if (mounted) setUserId(data.user?.id ?? null);
+    });
 
-const avatarPreview: React.CSSProperties = {
-  width: 88,
-  height: 88,
-  borderRadius: "50%",
-  marginTop: -42,
-  border: "3px solid #100d14",
-  background: "#241a30",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  overflow: "hidden",
-  color: "#ead7a6",
-  fontSize: 30,
-  flexShrink: 0,
-};
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setUserId(session?.user?.id ?? null);
+        seenIds.current = null;
+        setAchievementToast(null);
+        setIsOpen(false);
+        setProfilePanelOpen(false);
+      }
+    });
 
-const imageStyle: React.CSSProperties = {
-  width: "100%",
-  height: "100%",
-  objectFit: "cover",
-};
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
-const achievementSectionStyle: React.CSSProperties = {
-  marginBottom: 35,
-};
+  useEffect(() => {
+    if (!profilePanelOpen) return;
 
-const achievementHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 15,
-  marginBottom: 18,
-};
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
-const achievementCounterStyle: React.CSSProperties = {
-  color: "#c6a568",
-  fontSize: 18,
-  whiteSpace: "nowrap",
-};
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfilePanelOpen(false);
+      }
+    }
 
-const achievementStatsStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-  gap: 12,
-  padding: 18,
-  marginBottom: 20,
-  background: "#100d14",
-  border: "1px solid rgba(198,165,104,0.2)",
-  borderRadius: 10,
-};
+    window.addEventListener("keydown", handleEscape);
 
-const statNumberStyle: React.CSSProperties = {
-  display: "block",
-  color: "#c6a568",
-  fontSize: 25,
-  fontWeight: 600,
-};
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [profilePanelOpen]);
 
-const statLabelStyle: React.CSSProperties = {
-  display: "block",
-  color: "#9b91a6",
-  fontSize: 12,
-  marginTop: 5,
-};
+  useEffect(() => {
+    if (!userId) {
+      setNotifications([]);
+      setAchievementToast(null);
+      seenIds.current = null;
+      return;
+    }
 
-const achievementGridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-  gap: 15,
-};
+    let mounted = true;
 
-const achievementCardStyle: React.CSSProperties = {
-  background: "#100d14",
-  border: "1px solid rgba(198,165,104,0.2)",
-  borderRadius: 10,
-  padding: 18,
-  minWidth: 0,
-};
+    async function loadNotifications() {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, type, title, message, is_read, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(30);
 
-const achievementTopStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 10,
-};
+      if (!mounted || error) return;
 
-const achievementIconStyle: React.CSSProperties = {
-  width: 48,
-  height: 48,
-  borderRadius: 10,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  fontSize: 24,
-};
+      const freshNotifications = data ?? [];
 
-const rarityBadgeStyle: React.CSSProperties = {
-  fontSize: 10,
-  border: "1px solid",
-  borderRadius: 20,
-  padding: "5px 9px",
-};
+      if (seenIds.current === null) {
+        seenIds.current = new Set(
+          freshNotifications.map((item) => item.id)
+        );
+      } else {
+        const newNotifications = freshNotifications.filter(
+          (item) => !seenIds.current!.has(item.id)
+        );
 
-const achievementNameStyle: React.CSSProperties = {
-  fontSize: 15,
-  margin: "16px 0 7px",
-  fontWeight: 600,
-};
+        newNotifications.forEach((item) =>
+          seenIds.current!.add(item.id)
+        );
 
-const achievementDescriptionStyle: React.CSSProperties = {
-  color: "#9b91a6",
-  fontSize: 12,
-  lineHeight: 1.6,
-  minHeight: 38,
-  margin: 0,
-};
+        const newAchievement = newNotifications.find(
+          (item) => item.type === "achievement"
+        );
 
-const unlockedDateStyle: React.CSSProperties = {
-  color: "#8f8499",
-  fontSize: 11,
-  marginTop: 16,
-};
+        if (newAchievement) {
+          setAchievementToast(newAchievement);
+        }
+      }
 
-const progressHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  color: "#9b91a6",
-  fontSize: 11,
-  marginBottom: 7,
-};
+      setNotifications(freshNotifications);
+    }
 
-const progressTrackStyle: React.CSSProperties = {
-  height: 5,
-  borderRadius: 10,
-  background: "#29232f",
-  overflow: "hidden",
-};
+    loadNotifications();
 
-const progressFillStyle: React.CSSProperties = {
-  height: "100%",
-  borderRadius: 10,
-  transition: "width 0.3s ease",
-};
+    const interval = window.setInterval(loadNotifications, 5000);
 
-const lockedTextStyle: React.CSSProperties = {
-  color: "#77717f",
-  fontSize: 10,
-  marginTop: 8,
-};
+    return () => {
+      mounted = false;
+      window.clearInterval(interval);
+    };
+  }, [userId]);
 
-const emptyStyle: React.CSSProperties = {
-  color: "#8f8499",
-  padding: 22,
-  background: "#100d14",
-  border: "1px solid rgba(198,165,104,0.15)",
-  borderRadius: 8,
-};
+  useEffect(() => {
+    if (!achievementToast) return;
 
-const formStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 22,
-  border: "1px solid rgba(198,165,104,0.2)",
-  background: "#100d14",
-  padding: 28,
-  borderRadius: 12,
-};
+    const timer = window.setTimeout(() => {
+      setAchievementToast(null);
+    }, 6000);
 
-const sectionTitle: React.CSSProperties = {
-  fontFamily: "Cinzel, serif",
-  fontSize: 20,
-  fontWeight: 500,
-  margin: 0,
-};
+    return () => window.clearTimeout(timer);
+  }, [achievementToast]);
 
-const uploadGrid: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-  gap: 14,
-};
+  async function markAsRead(notification: Notification) {
+    if (notification.is_read) return;
 
-const uploadCard: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 16,
-  padding: 16,
-  border: "1px solid rgba(198,165,104,0.18)",
-  borderRadius: 8,
-  background: "#09070d",
-  flexWrap: "wrap",
-};
+    const { error } = await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("id", notification.id)
+      .eq("user_id", userId);
 
-const uploadImagePreview: React.CSSProperties = {
-  width: 76,
-  height: 76,
-  borderRadius: "50%",
-  overflow: "hidden",
-  background: "#21152e",
-  border: "1px solid rgba(198,165,104,0.3)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexShrink: 0,
-};
+    if (error) return;
 
-const helperStyle: React.CSSProperties = {
-  color: "#8f8499",
-  fontSize: 12,
-  margin: "6px 0 10px",
-};
+    setNotifications((previous) =>
+      previous.map((item) =>
+        item.id === notification.id
+          ? { ...item, is_read: true }
+          : item
+      )
+    );
+  }
 
-const privacyCard: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 20,
-  padding: 18,
-  border: "1px solid rgba(198,165,104,0.18)",
-  borderRadius: 8,
-};
+  async function markAllAsRead() {
+    if (!userId || unreadCount === 0 || loading) return;
 
-const fieldStyle: React.CSSProperties = {
-  display: "block",
-  width: "100%",
-  boxSizing: "border-box",
-  marginTop: 9,
-  padding: "13px 15px",
-  borderRadius: 6,
-  border: "1px solid rgba(198,165,104,0.25)",
-  background: "#09070d",
-  color: "#eee8f5",
-  outline: "none",
-  font: "inherit",
-};
+    setLoading(true);
 
-const disconnectButtonStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: "100%",
-  boxSizing: "border-box",
-  marginTop: 18,
-  padding: "18px 24px",
-  border: "1px solid rgba(198,165,104,0.8)",
-  borderRadius: 8,
-  background:
-    "linear-gradient(110deg, rgba(198,165,104,0.16), rgba(198,165,104,0.06))",
-  color: "#e5bf72",
-  fontSize: 13,
-  fontWeight: 700,
-  letterSpacing: 4,
-  textTransform: "uppercase",
-  cursor: "pointer",
-  transition: "all 0.25s ease",
-};
+    const { error } = await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("user_id", userId)
+      .eq("is_read", false);
 
-const cropOverlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 2000,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 18,
-  background: "rgba(0,0,0,0.82)",
-  backdropFilter: "blur(10px)",
-};
+    if (!error) {
+      setNotifications((previous) =>
+        previous.map((item) => ({ ...item, is_read: true }))
+      );
+    }
 
-const cropModalStyle: React.CSSProperties = {
-  width: "100%",
-  maxWidth: 460,
-  maxHeight: "calc(100vh - 36px)",
-  overflowY: "auto",
-  borderRadius: 16,
-  border: "1px solid rgba(139,92,246,0.35)",
-  background: "#100d18",
-  boxShadow: "0 25px 100px rgba(0,0,0,0.7)",
-};
+    setLoading(false);
+  }
 
-const cropAccentStyle: React.CSSProperties = {
-  height: 2,
-  background:
-    "linear-gradient(90deg, transparent, #8b5cf6, #c6a568, transparent)",
-};
+  function getNotificationIcon(type: string) {
+    switch (type) {
+      case "achievement":
+        return "🏆";
+      case "friend_request":
+        return "👥";
+      case "friend_accepted":
+        return "🤝";
+      case "like":
+        return "❤️";
+      case "comment":
+        return "💬";
+      default:
+        return "🔔";
+    }
+  }
 
-const cropModalContentStyle: React.CSSProperties = {
-  padding: "25px 25px 23px",
-};
+  function openProfile() {
+    if (userId) {
+      navigate("/profile");
+      return;
+    }
 
-const cropHeadingStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  gap: 15,
-  marginBottom: 22,
-};
+    setProfilePanelOpen(true);
+  }
 
-const cropTitleStyle: React.CSSProperties = {
-  fontFamily: "Cinzel, serif",
-  fontSize: 23,
-  fontWeight: 500,
-  margin: "8px 0",
-  color: "#eee8f5",
-};
+  function goToSignIn() {
+    setProfilePanelOpen(false);
+    navigate("/connexion");
+  }
 
-const cropCloseStyle: React.CSSProperties = {
-  border: "none",
-  background: "transparent",
-  color: "#9b91a6",
-  fontSize: 27,
-  cursor: "pointer",
-  lineHeight: 1,
-};
+  return (
+    <header className="nv-header nv-minimal-header">
+      <div className="nv-nav-inner nv-minimal-inner">
+        <NavLink
+          to="/"
+          className="nv-brand"
+          aria-label="Infinite Vault Home"
+        >
+          <div className="nv-logo-wrap">
+            <Logo size={42} />
+          </div>
 
-const cropViewportStyle: React.CSSProperties = {
-  position: "relative",
-  width: CROP_SIZE,
-  height: CROP_SIZE,
-  maxWidth: "100%",
-  margin: "0 auto",
-  overflow: "hidden",
-  borderRadius: 12,
-  background: "#08070c",
-  border: "1px solid rgba(198,165,104,0.4)",
-  cursor: "grab",
-  touchAction: "none",
-  userSelect: "none",
-};
+          <div className="nv-brand-text">
+            <span className="nv-brand-name">INFINITE VAULT</span>
+            <span className="nv-brand-subtitle">GAMING DATABASE</span>
+          </div>
+        </NavLink>
 
-const cropCircleGuideStyle: React.CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  borderRadius: "50%",
-  border: "1px solid rgba(255,255,255,0.35)",
-  boxShadow: "0 0 0 200px rgba(0,0,0,0.28)",
-  pointerEvents: "none",
-};
+        <nav className="nv-icon-navigation" aria-label="Main navigation">
+          {links.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === "/"}
+              title={link.label}
+              aria-label={link.label}
+              data-label={link.label}
+              className={({ isActive }) =>
+                `nv-icon-link ${isActive ? "active" : ""}`
+              }
+            >
+              <NavIcon name={link.icon as IconName} />
+            </NavLink>
+          ))}
+        </nav>
 
-const cropHintStyle: React.CSSProperties = {
-  textAlign: "center",
-  color: "#9b91a6",
-  fontSize: 11,
-  margin: "14px 0 22px",
-};
+        <div className="nv-minimal-actions">
+          {userId && (
+            <div className="nv-notification-wrapper">
+              <button
+                type="button"
+                onClick={() => setIsOpen((previous) => !previous)}
+                className="nv-action-button nv-luxury-bell"
+                aria-label="Notifications"
+                aria-expanded={isOpen}
+                title="Notifications"
+              >
+                <LuxuryBell />
 
-const zoomControlStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 12,
-  marginBottom: 25,
-};
+                {unreadCount > 0 && (
+                  <span className="nv-notification-badge">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
 
-const zoomLabelStyle: React.CSSProperties = {
-  color: "#c6a568",
-  fontSize: 17,
-};
+              {isOpen && (
+                <div className="nv-notification-dropdown">
+                  <div className="nv-dropdown-header">
+                    <div>
+                      <strong>Notifications</strong>
+                      <p>{unreadCount} unread</p>
+                    </div>
 
-const zoomSliderStyle: React.CSSProperties = {
-  flex: 1,
-  accentColor: "#9b72e8",
-  cursor: "pointer",
-};
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllAsRead}
+                        disabled={loading}
+                        className="nv-mark-all"
+                      >
+                        Mark all as read
+                      </button>
+                    )}
+                  </div>
 
-const zoomValueStyle: React.CSSProperties = {
-  minWidth: 42,
-  textAlign: "right",
-  color: "#b9afc2",
-  fontSize: 11,
-};
+                  <div className="nv-notification-list">
+                    {notifications.length === 0 ? (
+                      <p className="nv-empty-notifications">
+                        You're all caught up. No notifications yet.
+                      </p>
+                    ) : (
+                      notifications.map((notification) => (
+                        <button
+                          type="button"
+                          key={notification.id}
+                          onClick={() => markAsRead(notification)}
+                          className={`nv-notification-item ${
+                            notification.is_read ? "" : "unread"
+                          }`}
+                        >
+                          <span className="nv-notification-icon">
+                            {getNotificationIcon(notification.type)}
+                          </span>
 
-const cropActionsStyle: React.CSSProperties = {
-  display: "flex",
-  gap: 12,
-};
+                          <span className="nv-notification-content">
+                            <strong>{notification.title}</strong>
+                            <span>{notification.message}</span>
+                            <small>
+                              {new Date(
+                                notification.created_at
+                              ).toLocaleString("en-US", {
+                                dateStyle: "short",
+                                timeStyle: "short",
+                              })}
+                            </small>
+                          </span>
 
-const cropCancelButtonStyle: React.CSSProperties = {
-  flex: 1,
-  padding: "13px 15px",
-  borderRadius: 9,
-  border: "1px solid rgba(255,255,255,0.12)",
-  background: "rgba(255,255,255,0.04)",
-  color: "#c8bfce",
-  cursor: "pointer",
-  fontWeight: 600,
-};
+                          {!notification.is_read && (
+                            <span className="nv-unread-dot" />
+                          )}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
-const cropConfirmButtonStyle: React.CSSProperties = {
-  flex: 1,
-  padding: "13px 15px",
-  borderRadius: 9,
-  border: "1px solid rgba(139,92,246,0.5)",
-  background: "linear-gradient(135deg, #7040bd, #512b91)",
-  color: "#fff",
-  cursor: "pointer",
-  fontWeight: 600,
-};
+          <button
+            type="button"
+            onClick={openProfile}
+            title="Profile"
+            aria-label="Profile"
+            className={`nv-action-button nv-profile-link ${
+              userId ? "nv-user-connected" : ""
+            }`}
+          >
+            <NavIcon name="profile" />
+          </button>
+        </div>
+      </div>
+
+      {profilePanelOpen && !userId && (
+        <div
+          className="nv-profile-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setProfilePanelOpen(false);
+            }
+          }}
+        >
+          <div
+            className="nv-profile-screen"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Welcome to Infinite Vault"
+          >
+            <div className="nv-profile-screen-glow" />
+            <div className="nv-profile-screen-grid" />
+
+            <button
+              type="button"
+              className="nv-profile-close"
+              onClick={() => setProfilePanelOpen(false)}
+              aria-label="Close profile panel"
+            >
+              ×
+            </button>
+
+            <div className="nv-profile-screen-top">
+              <span className="nv-profile-top-line" />
+              <span>INFINITE VAULT</span>
+              <span className="nv-profile-top-line" />
+            </div>
+
+            <div className="nv-profile-screen-content">
+              <div className="nv-profile-emblem">
+                <div className="nv-profile-emblem-ring">
+                  <Logo size={100} />
+                </div>
+                <span className="nv-emblem-star">✦</span>
+                <span className="nv-emblem-star second">✧</span>
+              </div>
+
+              <p className="nv-profile-eyebrow">
+                YOUR GAMING UNIVERSE
+              </p>
+
+              <h1>
+                ENTER THE
+                <br />
+                <span>INFINITE VAULT</span>
+              </h1>
+
+              <div className="nv-profile-divider">
+                <span />
+                <i>✦</i>
+                <span />
+              </div>
+
+              <p className="nv-profile-description">
+                Your collection. Your achievements.
+                <br />
+                Your gaming journey, all in one place.
+              </p>
+
+              <button
+                type="button"
+                className="nv-profile-signin"
+                onClick={goToSignIn}
+              >
+                <span>SIGN IN</span>
+                <span className="nv-profile-signin-arrow">↗</span>
+              </button>
+
+              <p className="nv-profile-bottom-text">
+                ACCESS YOUR PERSONAL VAULT
+              </p>
+            </div>
+
+            <div className="nv-profile-screen-footer">
+              <span>DISCOVER</span>
+              <span className="nv-footer-diamond">◆</span>
+              <span>COLLECT</span>
+              <span className="nv-footer-diamond">◆</span>
+              <span>CONNECT</span>
+            </div>
+
+            <div className="nv-profile-corner nv-corner-tl" />
+            <div className="nv-profile-corner nv-corner-tr" />
+            <div className="nv-profile-corner nv-corner-bl" />
+            <div className="nv-profile-corner nv-corner-br" />
+          </div>
+        </div>
+      )}
+
+      {achievementToast && (
+        <div className="nv-achievement-toast">
+          <div className="nv-toast-icon">🏆</div>
+
+          <div className="nv-toast-content">
+            <p>ACHIEVEMENT UNLOCKED</p>
+            <strong>{achievementToast.title}</strong>
+            <span>{achievementToast.message}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setAchievementToast(null)}
+            aria-label="Close notification"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      <style>
+        {`
+          .nv-minimal-header {
+            position: relative;
+            z-index: 20;
+          }
+
+          .nv-minimal-inner {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+          }
+
+          .nv-icon-navigation {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 13px;
+            flex: none;
+          }
+
+          .nv-icon-link {
+            position: relative;
+            width: 43px;
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #96899f;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: all .25s ease;
+          }
+
+          .nv-icon-link:hover,
+          .nv-action-button:hover {
+            color: #e8d3a5;
+            background: rgba(198,165,104,.07);
+            border-color: rgba(198,165,104,.28);
+            transform: translateY(-2px);
+          }
+
+          .nv-icon-link.active {
+            color: #d7b978;
+            background: rgba(139,92,246,.09);
+            border-color: rgba(139,92,246,.22);
+          }
+
+          .nv-icon-link.active::after {
+            content: "";
+            position: absolute;
+            bottom: -7px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 2px;
+            border-radius: 5px;
+            background: #9b72e8;
+            box-shadow: 0 0 9px rgba(155,114,232,.55);
+          }
+
+          .nv-icon-link::before {
+            content: attr(data-label);
+            position: absolute;
+            top: calc(100% + 15px);
+            left: 50%;
+            transform: translate(-50%, -4px);
+            padding: 6px 10px;
+            border-radius: 6px;
+            background: #21172b;
+            border: 1px solid rgba(198,165,104,.22);
+            color: #e8d3a5;
+            font-size: 10px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: all .2s ease;
+            z-index: 1100;
+          }
+
+          .nv-icon-link:hover::before {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, 0);
+          }
+
+          .nv-minimal-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+          }
+
+          .nv-action-button {
+            position: relative;
+            width: 43px;
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c6a568;
+            background: linear-gradient(145deg, #1d1625, #100d14);
+            border: 1px solid rgba(198,165,104,.28);
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all .25s ease;
+          }
+
+          .nv-profile-link {
+            color: #c6a568;
+          }
+
+          .nv-profile-link.active,
+          .nv-profile-link:focus-visible {
+            color: #e8d3a5;
+            border-color: rgba(198,165,104,.65);
+            box-shadow: 0 0 13px rgba(198,165,104,.10);
+          }
+
+          .nv-notification-wrapper {
+            position: relative;
+          }
+
+          .nv-notification-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            background: #8b5cf6;
+            color: white;
+            border: 1px solid #100d14;
+            font-size: 10px;
+            font-weight: 700;
+          }
+
+          .nv-notification-dropdown {
+            position: absolute;
+            top: 53px;
+            right: 0;
+            width: 340px;
+            max-width: calc(100vw - 30px);
+            background: #100d14;
+            border: 1px solid rgba(198,165,104,.25);
+            border-radius: 10px;
+            box-shadow: 0 15px 45px rgba(0,0,0,.5);
+            z-index: 1000;
+            overflow: hidden;
+          }
+
+          .nv-dropdown-header {
+            padding: 17px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(198,165,104,.15);
+          }
+
+          .nv-dropdown-header strong {
+            color: #eee8f5;
+          }
+
+          .nv-dropdown-header p {
+            color: #9b91a6;
+            font-size: 11px;
+            margin: 5px 0 0;
+          }
+
+          .nv-mark-all {
+            border: none;
+            background: transparent;
+            color: #c6a568;
+            cursor: pointer;
+            font-size: 11px;
+          }
+
+          .nv-notification-list {
+            max-height: 370px;
+            overflow-y: auto;
+          }
+
+          .nv-empty-notifications {
+            padding: 25px;
+            text-align: center;
+            color: #9b91a6;
+            font-size: 12px;
+          }
+
+          .nv-notification-item {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px;
+            border: none;
+            border-bottom: 1px solid rgba(198,165,104,.10);
+            color: #eee8f5;
+            text-align: left;
+            cursor: pointer;
+            background: transparent;
+          }
+
+          .nv-notification-item.unread {
+            background: rgba(139,92,246,.10);
+          }
+
+          .nv-notification-icon {
+            font-size: 21px;
+          }
+
+          .nv-notification-content {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+          }
+
+          .nv-notification-content strong {
+            font-size: 12px;
+          }
+
+          .nv-notification-content span {
+            color: #b9afc2;
+            font-size: 11px;
+            line-height: 1.5;
+          }
+
+          .nv-notification-content small {
+            color: #82778c;
+            font-size: 10px;
+          }
+
+          .nv-unread-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #8b5cf6;
+            margin-top: 5px;
+            flex-shrink: 0;
+          }
+
+          /* Full-screen profile entrance */
+
+          .nv-profile-overlay {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            z-index: 99999;
+            background: rgba(5, 4, 8, .97);
+            animation: nvOverlayFade .35s ease both;
+            overflow: hidden;
+          }
+
+          .nv-profile-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 38px 28px 30px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            color: #f4ead8;
+            background:
+              radial-gradient(ellipse at 50% 42%, rgba(114,79,43,.19), transparent 42%),
+              radial-gradient(ellipse at 50% 100%, rgba(100,62,126,.12), transparent 45%),
+              linear-gradient(135deg, #100c14 0%, #17101e 48%, #0c0a10 100%);
+            animation: nvPanelSlide .65s cubic-bezier(.22,.8,.25,1) both;
+          }
+
+          .nv-profile-screen::before {
+            content: "";
+            position: absolute;
+            inset: 18px;
+            border: 1px solid rgba(198,165,104,.17);
+            pointer-events: none;
+          }
+
+          .nv-profile-screen::after {
+            content: "";
+            position: absolute;
+            inset: 25px;
+            border: 1px solid rgba(198,165,104,.055);
+            pointer-events: none;
+          }
+
+          .nv-profile-screen-glow {
+            position: absolute;
+            width: min(750px, 90vw);
+            height: min(750px, 90vw);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(198,165,104,.10), rgba(139,92,246,.035) 40%, transparent 70%);
+            filter: blur(15px);
+            pointer-events: none;
+          }
+
+          .nv-profile-screen-grid {
+            position: absolute;
+            inset: 0;
+            opacity: .12;
+            pointer-events: none;
+            background-image:
+              linear-gradient(rgba(198,165,104,.12) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(198,165,104,.12) 1px, transparent 1px);
+            background-size: 75px 75px;
+            mask-image: radial-gradient(ellipse at center, black, transparent 75%);
+          }
+
+          .nv-profile-close {
+            position: absolute;
+            top: 38px;
+            right: 48px;
+            z-index: 5;
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(198,165,104,.35);
+            border-radius: 50%;
+            color: #d7bd89;
+            background: rgba(18,13,22,.75);
+            font-size: 28px;
+            font-weight: 200;
+            cursor: pointer;
+            transition: all .25s ease;
+          }
+
+          .nv-profile-close:hover {
+            color: #fff0cb;
+            border-color: #e3c17f;
+            background: rgba(198,165,104,.13);
+            transform: rotate(90deg);
+            box-shadow: 0 0 22px rgba(198,165,104,.15);
+          }
+
+          .nv-profile-screen-top {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 17px;
+            margin-top: 12px;
+            color: #c6a568;
+            font-size: 10px;
+            letter-spacing: 5px;
+            font-weight: 600;
+          }
+
+          .nv-profile-top-line {
+            width: 48px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #a9854f);
+          }
+
+          .nv-profile-top-line:last-child {
+            transform: rotate(180deg);
+          }
+
+          .nv-profile-screen-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+            max-width: 680px;
+            margin: auto;
+            padding: 45px 0;
+          }
+
+          .nv-profile-emblem {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 34px;
+          }
+
+          .nv-profile-emblem-ring {
+            width: 132px;
+            height: 132px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(198,165,104,.45);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(198,165,104,.10), rgba(16,12,20,.1) 68%);
+            box-shadow:
+              0 0 35px rgba(198,165,104,.10),
+              inset 0 0 25px rgba(198,165,104,.06);
+            animation: nvEmblemGlow 4s ease-in-out infinite;
+          }
+
+          .nv-profile-emblem-ring::before,
+          .nv-profile-emblem-ring::after {
+            content: "";
+            position: absolute;
+            border: 1px solid rgba(198,165,104,.20);
+            border-radius: 50%;
+          }
+
+          .nv-profile-emblem-ring::before {
+            inset: 0;
+          }
+
+          .nv-profile-emblem-ring::after {
+            inset: 9px;
+            border-style: dashed;
+            opacity: .6;
+          }
+
+          .nv-emblem-star {
+            position: absolute;
+            top: 2px;
+            right: 7px;
+            color: #e7c98e;
+            font-size: 22px;
+            text-shadow: 0 0 15px rgba(231,201,142,.7);
+          }
+
+          .nv-emblem-star.second {
+            top: auto;
+            right: auto;
+            left: 4px;
+            bottom: 17px;
+            font-size: 17px;
+          }
+
+          .nv-profile-eyebrow {
+            color: #c6a568;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 5px;
+            margin: 0 0 20px;
+          }
+
+          .nv-profile-screen-content h1 {
+            margin: 0;
+            color: #eee6d8;
+            font-family: Cinzel, Georgia, serif;
+            font-size: clamp(32px, 6vw, 58px);
+            font-weight: 400;
+            line-height: 1.25;
+            letter-spacing: 4px;
+            text-shadow: 0 5px 35px rgba(0,0,0,.4);
+          }
+
+          .nv-profile-screen-content h1 span {
+            color: #d3b477;
+            text-shadow: 0 0 30px rgba(198,165,104,.20);
+          }
+
+          .nv-profile-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 13px;
+            width: 220px;
+            margin: 25px 0;
+          }
+
+          .nv-profile-divider span {
+            height: 1px;
+            flex: 1;
+            background: linear-gradient(90deg, transparent, #a9854f);
+          }
+
+          .nv-profile-divider span:last-child {
+            transform: rotate(180deg);
+          }
+
+          .nv-profile-divider i {
+            color: #d8b979;
+            font-size: 15px;
+            font-style: normal;
+          }
+
+          .nv-profile-description {
+            color: #a99eaa;
+            font-size: 14px;
+            line-height: 2;
+            letter-spacing: .5px;
+            margin: 0 0 38px;
+          }
+
+          .nv-profile-signin {
+            position: relative;
+            min-width: 245px;
+            min-height: 58px;
+            padding: 0 27px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            color: #e9d3a5;
+            background: linear-gradient(135deg, rgba(198,165,104,.13), rgba(35,25,40,.75));
+            border: 1px solid rgba(213,180,119,.75);
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: Cinzel, Georgia, serif;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            box-shadow:
+              0 0 25px rgba(198,165,104,.07),
+              inset 0 0 20px rgba(198,165,104,.035);
+            transition: all .3s ease;
+          }
+
+          .nv-profile-signin::before {
+            content: "";
+            position: absolute;
+            inset: 5px;
+            border: 1px solid rgba(198,165,104,.13);
+            pointer-events: none;
+          }
+
+          .nv-profile-signin:hover {
+            color: #fff1d2;
+            border-color: #f0d9a5;
+            background: linear-gradient(135deg, rgba(198,165,104,.24), rgba(55,37,56,.9));
+            box-shadow:
+              0 0 35px rgba(198,165,104,.20),
+              inset 0 0 20px rgba(198,165,104,.08);
+            transform: translateY(-3px);
+          }
+
+          .nv-profile-signin-arrow {
+            color: #d6b574;
+            font-family: Arial, sans-serif;
+            font-size: 20px;
+            transition: transform .25s ease;
+          }
+
+          .nv-profile-signin:hover .nv-profile-signin-arrow {
+            transform: translate(3px, -3px);
+          }
+
+          .nv-profile-bottom-text {
+            margin: 19px 0 0;
+            color: #746a78;
+            font-size: 9px;
+            letter-spacing: 3px;
+          }
+
+          .nv-profile-screen-footer {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 17px;
+            color: #82768a;
+            font-size: 9px;
+            letter-spacing: 3px;
+            padding-bottom: 8px;
+          }
+
+          .nv-footer-diamond {
+            color: #b18b52;
+            font-size: 7px;
+          }
+
+          .nv-profile-corner {
+            position: absolute;
+            z-index: 3;
+            width: 35px;
+            height: 35px;
+            border-color: rgba(198,165,104,.55);
+            border-style: solid;
+            pointer-events: none;
+          }
+
+          .nv-corner-tl {
+            top: 18px;
+            left: 18px;
+            border-width: 1px 0 0 1px;
+          }
+
+          .nv-corner-tr {
+            top: 18px;
+            right: 18px;
+            border-width: 1px 1px 0 0;
+          }
+
+          .nv-corner-bl {
+            bottom: 18px;
+            left: 18px;
+            border-width: 0 0 1px 1px;
+          }
+
+          .nv-corner-br {
+            bottom: 18px;
+            right: 18px;
+            border-width: 0 1px 1px 0;
+          }
+
+          @keyframes nvOverlayFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+
+          @keyframes nvPanelSlide {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+          }
+
+          @keyframes nvEmblemGlow {
+            0%, 100% {
+              box-shadow: 0 0 25px rgba(198,165,104,.08), inset 0 0 20px rgba(198,165,104,.04);
+            }
+            50% {
+              box-shadow: 0 0 45px rgba(198,165,104,.19), inset 0 0 30px rgba(198,165,104,.10);
+            }
+          }
+
+          .nv-achievement-toast {
+            position: fixed;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(420px, calc(100vw - 32px));
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            background: linear-gradient(135deg, #21152e, #100d14);
+            border: 1px solid rgba(198,165,104,.65);
+            border-radius: 12px;
+            box-shadow: 0 12px 45px rgba(0,0,0,.55);
+            z-index: 2000;
+            animation: nvAchievementEnter .45s ease-out;
+          }
+
+          .nv-toast-icon {
+            font-size: 38px;
+            animation: nvTrophyGlow 2s infinite;
+          }
+
+          .nv-toast-content {
+            flex: 1;
+          }
+
+          .nv-toast-content p {
+            color: #c6a568;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin: 0 0 6px;
+          }
+
+          .nv-toast-content strong {
+            color: #f5e8c8;
+            font-family: Cinzel, serif;
+            font-size: 15px;
+          }
+
+          .nv-toast-content span {
+            display: block;
+            color: #b9afc2;
+            font-size: 11px;
+            margin-top: 6px;
+          }
+
+          .nv-achievement-toast > button {
+            border: none;
+            background: transparent;
+            color: #9b91a6;
+            font-size: 23px;
+            cursor: pointer;
+            align-self: flex-start;
+          }
+
+          @keyframes nvAchievementEnter {
+            from {
+              opacity: 0;
+              transform: translate(-50%, -25px) scale(.92);
+            }
+            to {
+              opacity: 1;
+              transform: translate(-50%, 0) scale(1);
+            }
+          }
+
+          @keyframes nvTrophyGlow {
+            0%, 100% {
+              filter: drop-shadow(0 0 3px #c6a568);
+            }
+            50% {
+              filter: drop-shadow(0 0 13px #c6a568);
+            }
+          }
+
+          .nv-luxury-bell:hover {
+            border-color: rgba(224,190,126,.65);
+            box-shadow: 0 0 18px rgba(198,165,104,.12);
+          }
+
+          .nv-luxury-bell:hover svg {
+            filter: drop-shadow(0 0 5px rgba(198,165,104,.55));
+          }
+
+          @media (max-width: 850px) {
+            .nv-minimal-inner {
+              gap: 12px;
+            }
+
+            .nv-brand-subtitle {
+              display: none;
+            }
+
+            .nv-icon-navigation {
+              gap: 4px;
+            }
+
+            .nv-icon-link {
+              width: 36px;
+              height: 40px;
+            }
+          }
+
+          @media (max-width: 560px) {
+            .nv-minimal-inner {
+              flex-wrap: wrap;
+              justify-content: space-between;
+              padding-top: 10px;
+              padding-bottom: 10px;
+            }
+
+            .nv-icon-navigation {
+              position: static;
+              transform: none;
+              order: 3;
+              flex-basis: 100%;
+              justify-content: space-around;
+              border-top: 1px solid rgba(198,165,104,.12);
+              padding-top: 8px;
+            }
+
+            .nv-icon-link {
+              width: 40px;
+            }
+
+            .nv-minimal-actions {
+              gap: 7px;
+            }
+
+            .nv-profile-close {
+              top: 35px;
+              right: 35px;
+              width: 40px;
+              height: 40px;
+            }
+
+            .nv-profile-screen {
+              padding: 30px 20px 25px;
+            }
+
+            .nv-profile-screen::before {
+              inset: 12px;
+            }
+
+            .nv-profile-screen::after {
+              inset: 18px;
+            }
+
+            .nv-profile-screen-top {
+              gap: 9px;
+              font-size: 8px;
+              letter-spacing: 3px;
+            }
+
+            .nv-profile-top-line {
+              width: 25px;
+            }
+
+            .nv-profile-emblem {
+              transform: scale(.85);
+              margin-bottom: 15px;
+            }
+
+            .nv-profile-screen-content h1 {
+              letter-spacing: 2px;
+            }
+
+            .nv-profile-description {
+              font-size: 12px;
+            }
+
+            .nv-profile-screen-footer {
+              gap: 9px;
+              font-size: 7px;
+              letter-spacing: 2px;
+            }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .nv-profile-overlay,
+            .nv-profile-screen,
+            .nv-profile-emblem-ring {
+              animation: none;
+            }
+          }
+        `}
+      </style>
+    </header>
+  );
+}

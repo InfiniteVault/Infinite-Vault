@@ -5,7 +5,9 @@ import {
   searchGames,
   coverUrl,
   getRecommendations,
+  getSearchFilterOptions,
   type IgdbGame,
+  type IgdbFilterOption,
 } from "../lib/igdb";
 import { supabase } from "../lib/supabase";
 
@@ -86,8 +88,56 @@ export default function Home() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
 
+  // SEARCH FILTERS
+  const [filterOptions, setFilterOptions] = useState<{
+    platforms: IgdbFilterOption[];
+    genres: IgdbFilterOption[];
+  }>({
+    platforms: [],
+    genres: [],
+  });
+
+  const [filtersLoading, setFiltersLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const [draftPlatformIds, setDraftPlatformIds] = useState<number[]>([]);
+  const [draftGenreIds, setDraftGenreIds] = useState<number[]>([]);
+
+  const [activePlatformIds, setActivePlatformIds] = useState<number[]>([]);
+  const [activeGenreIds, setActiveGenreIds] = useState<number[]>([]);
+
   const panelTrackRef = useRef<HTMLDivElement>(null);
   const [activePanelHeight, setActivePanelHeight] = useState(0);
+
+  // LOAD REAL IGDB FILTER OPTIONS
+  useEffect(() => {
+    let active = true;
+
+    async function loadFilterOptions() {
+      setFiltersLoading(true);
+
+      try {
+        const options = await getSearchFilterOptions();
+
+        if (active) {
+          setFilterOptions({
+            platforms: options.platforms ?? [],
+            genres: options.genres ?? [],
+          });
+        }
+      } catch (error) {
+        console.error("Search filter options error:", error);
+      } finally {
+        if (active) setFiltersLoading(false);
+      }
+    }
+
+    loadFilterOptions();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const track = panelTrackRef.current;
@@ -115,6 +165,7 @@ export default function Home() {
     recommendationsLoading,
     recommendations.length,
     query,
+    filtersOpen,
   ]);
 
   // GAME OF THE WEEK
@@ -223,7 +274,7 @@ export default function Home() {
     };
   }, []);
 
-  // GAME LIBRARY
+  // GAME LIBRARY + ACTIVE FILTERS
   useEffect(() => {
     let active = true;
 
@@ -233,8 +284,21 @@ export default function Home() {
       setHasMore(true);
 
       try {
-        const isFeatured = query.trim().length === 0;
-        const results = await searchGames(query, 0, PAGE_SIZE, isFeatured);
+        const isFeatured =
+          query.trim().length === 0 &&
+          activePlatformIds.length === 0 &&
+          activeGenreIds.length === 0;
+
+        const results = await searchGames(
+          query,
+          0,
+          PAGE_SIZE,
+          isFeatured,
+          {
+            platformIds: activePlatformIds,
+            genreIds: activeGenreIds,
+          }
+        );
 
         if (active) {
           setGames(results);
@@ -242,7 +306,7 @@ export default function Home() {
           setHasMore(results.length === PAGE_SIZE);
         }
       } catch (error) {
-        console.error("IGDB error:", error);
+        console.error("IGDB search error:", error);
         if (active) setGames([]);
       } finally {
         if (active) setLoading(false);
@@ -254,7 +318,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [query]);
+  }, [query, activePlatformIds, activeGenreIds]);
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
@@ -262,8 +326,21 @@ export default function Home() {
     setLoadingMore(true);
 
     try {
-      const isFeatured = query.trim().length === 0;
-      const results = await searchGames(query, offset, PAGE_SIZE, isFeatured);
+      const isFeatured =
+        query.trim().length === 0 &&
+        activePlatformIds.length === 0 &&
+        activeGenreIds.length === 0;
+
+      const results = await searchGames(
+        query,
+        offset,
+        PAGE_SIZE,
+        isFeatured,
+        {
+          platformIds: activePlatformIds,
+          genreIds: activeGenreIds,
+        }
+      );
 
       setGames((previous) => {
         const existingIds = new Set(previous.map((game) => game.id));
@@ -286,6 +363,60 @@ export default function Home() {
   function goToTab(index: number) {
     if (index < 0 || index >= TAB_OPTIONS.length) return;
     setActiveIndex(index);
+  }
+
+  function togglePlatform(id: number) {
+    setDraftPlatformIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id]
+    );
+  }
+
+  function toggleGenre(id: number) {
+    setDraftGenreIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id]
+    );
+  }
+
+  function openFilters() {
+    setDraftPlatformIds(activePlatformIds);
+    setDraftGenreIds(activeGenreIds);
+    setFiltersOpen((previous) => !previous);
+  }
+
+  function confirmFilters() {
+    setActivePlatformIds(draftPlatformIds);
+    setActiveGenreIds(draftGenreIds);
+    setFiltersOpen(false);
+  }
+
+  function clearFilters() {
+    setDraftPlatformIds([]);
+    setDraftGenreIds([]);
+    setActivePlatformIds([]);
+    setActiveGenreIds([]);
+    setFiltersOpen(false);
+  }
+
+  function removePlatform(id: number) {
+    setActivePlatformIds((previous) =>
+      previous.filter((item) => item !== id)
+    );
+    setDraftPlatformIds((previous) =>
+      previous.filter((item) => item !== id)
+    );
+  }
+
+  function removeGenre(id: number) {
+    setActiveGenreIds((previous) =>
+      previous.filter((item) => item !== id)
+    );
+    setDraftGenreIds((previous) =>
+      previous.filter((item) => item !== id)
+    );
   }
 
   function renderGameCard(game: IgdbGame, index: number) {
@@ -348,6 +479,9 @@ export default function Home() {
 
   const panelClass =
     "relative overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#171122] via-[#100d19] to-[#0d0b14] p-5 shadow-2xl shadow-black/20 sm:p-8 lg:p-10";
+
+  const activeFilterCount =
+    activePlatformIds.length + activeGenreIds.length;
 
   return (
     <main className="nv-home relative min-h-screen overflow-hidden bg-[#090810] px-3 pb-20 pt-5 text-white sm:px-6 sm:pt-8">
@@ -460,37 +594,281 @@ export default function Home() {
                       </span>
                     </div>
 
-                    <div className="mb-7">
-                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-5 py-4 transition focus-within:border-violet-400/50">
-                        <svg
-                          className="h-5 w-5 shrink-0 text-violet-400"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
+                    {/* SEARCH BAR + FILTER BUTTON */}
+                    <div className="mb-5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-4 transition focus-within:border-violet-400/50 sm:px-5">
+                          <svg
+                            className="h-5 w-5 shrink-0 text-violet-400"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-4-4" />
+                          </svg>
+
+                          <input
+                            type="text"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Search a game, a title, an adventure..."
+                            className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-white shadow-none outline-none focus:border-0 focus:shadow-none sm:text-base"
+                          />
+
+                          {query && (
+                            <button
+                              type="button"
+                              onClick={() => setQuery("")}
+                              aria-label="Clear search"
+                              className="shrink-0 text-sm text-gray-400 transition hover:text-white"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={openFilters}
+                          aria-expanded={filtersOpen}
+                          className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-4 text-sm font-bold transition sm:px-5 ${
+                            filtersOpen || activeFilterCount > 0
+                              ? "border-violet-400/50 bg-violet-500/15 text-violet-200"
+                              : "border-white/10 bg-black/20 text-gray-300 hover:border-violet-400/40 hover:bg-violet-500/10 hover:text-white"
+                          }`}
                         >
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-4-4" />
-                        </svg>
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="h-5 w-5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M4 7h16M7 12h10m-7 5h4" />
+                            <circle cx="8" cy="7" r="1.5" />
+                            <circle cx="15" cy="12" r="1.5" />
+                            <circle cx="12" cy="17" r="1.5" />
+                          </svg>
 
-                        <input
-                          type="text"
-                          value={query}
-                          onChange={(event) => setQuery(event.target.value)}
-                          placeholder="Search a game, a title, an adventure..."
-                          className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-white shadow-none outline-none focus:border-0 focus:shadow-none sm:text-base"
-                        />
+                          <span className="hidden sm:inline">Filters</span>
 
-                        {query && (
+                          {activeFilterCount > 0 && (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-400 px-1 text-[10px] font-black text-[#100d19]">
+                              {activeFilterCount}
+                            </span>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* FILTER PANEL */}
+                      {filtersOpen && (
+                        <div className="mt-4 rounded-2xl border border-violet-400/20 bg-[#100d19] p-5 shadow-xl shadow-black/30 sm:p-6">
+                          <div className="mb-5 flex items-center justify-between gap-3">
+                            <div>
+                              <h3 className="text-lg font-bold text-white">
+                                Search filters
+                              </h3>
+                              <p className="mt-1 text-xs text-gray-500">
+                                Choose platforms and genres for your search.
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setFiltersOpen(false)}
+                              aria-label="Close filters"
+                              className="rounded-lg px-3 py-2 text-gray-400 transition hover:bg-white/5 hover:text-white"
+                            >
+                              ✕
+                            </button>
+                          </div>
+
+                          {filtersLoading ? (
+                            <div className="py-8 text-center text-sm text-gray-400">
+                              Loading available filters...
+                            </div>
+                          ) : (
+                            <div className="grid gap-6 md:grid-cols-2">
+                              {/* PLATFORMS */}
+                              <div>
+                                <div className="mb-3 flex items-center justify-between">
+                                  <h4 className="text-sm font-bold uppercase tracking-wider text-violet-300">
+                                    Platforms
+                                  </h4>
+                                  <span className="text-xs text-gray-500">
+                                    {draftPlatformIds.length} selected
+                                  </span>
+                                </div>
+
+                                <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-white/[0.07] bg-black/20 p-3">
+                                  {filterOptions.platforms.length > 0 ? (
+                                    filterOptions.platforms.map((platform) => (
+                                      <label
+                                        key={platform.id}
+                                        className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-gray-300 transition hover:bg-white/[0.05] hover:text-white"
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={draftPlatformIds.includes(
+                                            platform.id
+                                          )}
+                                          onChange={() =>
+                                            togglePlatform(platform.id)
+                                          }
+                                          className="h-4 w-4 rounded border-gray-600 bg-[#171122] accent-violet-500"
+                                        />
+                                        <span>{platform.name}</span>
+                                      </label>
+                                    ))
+                                  ) : (
+                                    <p className="py-4 text-center text-xs text-gray-500">
+                                      No platforms available.
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* GENRES */}
+                              <div>
+                                <div className="mb-3 flex items-center justify-between">
+                                  <h4 className="text-sm font-bold uppercase tracking-wider text-violet-300">
+                                    Genres
+                                  </h4>
+                                  <span className="text-xs text-gray-500">
+                                    {draftGenreIds.length} selected
+                                  </span>
+                                </div>
+
+                                <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-white/[0.07] bg-black/20 p-3">
+                                  {filterOptions.genres.length > 0 ? (
+                                    filterOptions.genres.map((genre) => (
+                                      <label
+                                        key={genre.id}
+                                        className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-gray-300 transition hover:bg-white/[0.05] hover:text-white"
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={draftGenreIds.includes(
+                                            genre.id
+                                          )}
+                                          onChange={() =>
+                                            toggleGenre(genre.id)
+                                          }
+                                          className="h-4 w-4 rounded border-gray-600 bg-[#171122] accent-violet-500"
+                                        />
+                                        <span>{genre.name}</span>
+                                      </label>
+                                    ))
+                                  ) : (
+                                    <p className="py-4 text-center text-xs text-gray-500">
+                                      No genres available.
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftPlatformIds([]);
+                                setDraftGenreIds([]);
+                              }}
+                              className="text-sm font-semibold text-gray-400 transition hover:text-white"
+                            >
+                              Clear selections
+                            </button>
+
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setFiltersOpen(false)}
+                                className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-gray-300 transition hover:bg-white/5"
+                              >
+                                Cancel
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={confirmFilters}
+                                disabled={filtersLoading}
+                                className="rounded-xl border border-violet-400/30 bg-violet-600/20 px-5 py-2.5 text-sm font-bold text-violet-200 transition hover:bg-violet-600/35 disabled:opacity-50"
+                              >
+                                Confirm
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ACTIVE FILTER CHIPS */}
+                      {activeFilterCount > 0 && (
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          {activePlatformIds.map((id) => {
+                            const platform = filterOptions.platforms.find(
+                              (item) => item.id === id
+                            );
+
+                            if (!platform) return null;
+
+                            return (
+                              <span
+                                key={`platform-${id}`}
+                                className="inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold text-violet-200"
+                              >
+                                {platform.name}
+                                <button
+                                  type="button"
+                                  onClick={() => removePlatform(id)}
+                                  aria-label={`Remove ${platform.name} filter`}
+                                  className="text-violet-300 hover:text-white"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            );
+                          })}
+
+                          {activeGenreIds.map((id) => {
+                            const genre = filterOptions.genres.find(
+                              (item) => item.id === id
+                            );
+
+                            if (!genre) return null;
+
+                            return (
+                              <span
+                                key={`genre-${id}`}
+                                className="inline-flex items-center gap-2 rounded-full border border-fuchsia-400/20 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-200"
+                              >
+                                {genre.name}
+                                <button
+                                  type="button"
+                                  onClick={() => removeGenre(id)}
+                                  aria-label={`Remove ${genre.name} filter`}
+                                  className="text-fuchsia-300 hover:text-white"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            );
+                          })}
+
                           <button
                             type="button"
-                            onClick={() => setQuery("")}
-                            className="shrink-0 text-sm text-gray-400 transition hover:text-white"
+                            onClick={clearFilters}
+                            className="px-2 py-1.5 text-xs font-semibold text-gray-500 transition hover:text-white"
                           >
-                            ✕
+                            Clear all
                           </button>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
 
                     {loading ? (

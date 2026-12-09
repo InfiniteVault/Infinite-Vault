@@ -768,6 +768,84 @@ export default function Game() {
           animation: remove-modal-enter 0.25s ease-out both;
         }
 
+        .review-panel {
+          background:
+            radial-gradient(ellipse at top left, rgba(118, 82, 168, 0.10), transparent 48%),
+            linear-gradient(145deg, #15111d 0%, #100d16 55%, #0d0b12 100%);
+          border: 1px solid rgba(198, 165, 104, 0.22);
+          box-shadow: 0 18px 55px rgba(0, 0, 0, 0.22);
+        }
+
+        .review-card {
+          background:
+            linear-gradient(145deg, rgba(27, 21, 36, 0.96), rgba(15, 12, 21, 0.98));
+          border: 1px solid rgba(118, 82, 168, 0.25);
+          box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+          transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+        }
+
+        .review-card:hover {
+          border-color: rgba(198, 165, 104, 0.42);
+          box-shadow: 0 16px 42px rgba(0, 0, 0, 0.28), 0 0 24px rgba(118, 82, 168, 0.07);
+        }
+
+        .review-input {
+          background: #090810;
+          border: 1px solid rgba(118, 82, 168, 0.42);
+          color: #f5f0e8;
+          transition: border-color 180ms ease, box-shadow 180ms ease;
+        }
+
+        .review-input::placeholder {
+          color: rgba(190, 184, 201, 0.42);
+        }
+
+        .review-input:focus {
+          outline: none;
+          border-color: #c6a568;
+          box-shadow: 0 0 0 3px rgba(198, 165, 104, 0.10);
+        }
+
+        .review-gold-button {
+          background: linear-gradient(135deg, #d9bd83, #b58d4e);
+          color: #100d14;
+          box-shadow: 0 5px 18px rgba(198, 165, 104, 0.13);
+          transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+        }
+
+        .review-gold-button:hover:not(:disabled) {
+          filter: brightness(1.08);
+          transform: translateY(-1px);
+          box-shadow: 0 8px 24px rgba(198, 165, 104, 0.22);
+        }
+
+        .review-gold-button:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .review-purple-button {
+          background: rgba(118, 82, 168, 0.16);
+          border: 1px solid rgba(151, 117, 196, 0.35);
+          color: #d7c3f1;
+          transition: background 180ms ease, border-color 180ms ease;
+        }
+
+        .review-purple-button:hover:not(:disabled) {
+          background: rgba(118, 82, 168, 0.28);
+          border-color: rgba(198, 165, 104, 0.48);
+        }
+
+        .review-divider {
+          border-color: rgba(198, 165, 104, 0.14);
+        }
+
+        @media (max-width: 640px) {
+          .review-card:hover {
+            transform: none;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .vault-orbit,
           .vault-orbit-reverse,
@@ -776,6 +854,12 @@ export default function Game() {
           .vault-glow,
           .remove-modal-enter {
             animation: none !important;
+          }
+
+          .review-card,
+          .review-gold-button,
+          .review-purple-button {
+            transition: none !important;
           }
         }
       `}</style>
@@ -1169,125 +1253,266 @@ export default function Game() {
           </section>
         )}
 
-        <section className="mt-14">
-          <h2 className="text-2xl font-bold mb-5">
-            Player Reviews
-          </h2>
-
-          <div className="bg-[#171322] border border-purple-900 rounded-2xl p-6 mb-8">
-            <p className="text-gray-400">
-              Average member rating
-            </p>
-
-            <div className="flex items-end gap-3 mt-2">
-              <span className="text-5xl font-bold text-purple-300">
-                {reviews.length ? average.toFixed(1) : "—"}
-              </span>
-              <span className="text-gray-400 mb-2">/10</span>
+        {/* PLAYER REVIEWS */}
+        <section className="mt-14 sm:mt-16">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-7">
+            <div>
+              <p className="text-[10px] sm:text-xs uppercase tracking-[0.3em] text-[#c6a568] mb-2">
+                The community
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                Player Reviews
+              </h2>
+              <p className="text-sm text-gray-500 mt-2">
+                Opinions and ratings from the Infinite Vault community.
+              </p>
             </div>
 
-            <p className="text-gray-400 mt-2">
-              {reviews.length} review
-              {reviews.length !== 1 ? "s" : ""}
-            </p>
+            <div className="flex items-center gap-2 text-xs text-purple-200/70">
+              <span className="w-2 h-2 rounded-full bg-[#c6a568] shadow-[0_0_10px_rgba(198,165,104,0.6)]" />
+              Community opinions
+            </div>
           </div>
 
-          <h3 className="text-xl font-semibold mb-4">
-            {editingReview ? "Edit my review" : "Write a review"}
-          </h3>
+          {/* Average rating */}
+          <div className="review-panel relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 mb-8">
+            <div className="absolute -top-20 -right-12 w-56 h-56 rounded-full bg-purple-600/10 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 left-1/4 w-64 h-40 rounded-full bg-[#c6a568]/5 blur-3xl pointer-events-none" />
 
-          {userId ? (
-            <form
-              onSubmit={submitReview}
-              className="bg-[#171322] border border-purple-900 rounded-2xl p-6 mb-10"
-            >
-              <label className="block mb-2 text-gray-300">
-                Your rating out of 10
-              </label>
+            <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+              <div>
+                <p className="text-xs uppercase tracking-[0.22em] text-[#c6a568]/80">
+                  Community score
+                </p>
+                <p className="text-sm text-gray-400 mt-2">
+                  Average member rating
+                </p>
 
-              <select
-                value={rating}
-                onChange={(event) =>
-                  setRating(Number(event.target.value))
-                }
-                className="bg-[#090810] border border-purple-800 rounded-lg p-3 mb-5 w-full"
-              >
-                {Array.from(
-                  { length: 10 },
-                  (_, index) => index + 1
-                ).map((number) => (
-                  <option key={number} value={number}>
-                    {number}/10
-                  </option>
-                ))}
-              </select>
-
-              <label className="block mb-2 text-gray-300">
-                Your comment
-              </label>
-
-              <textarea
-                value={comment}
-                onChange={(event) =>
-                  setComment(event.target.value)
-                }
-                placeholder="What do you think about this game?"
-                rows={4}
-                className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 mb-5"
-              />
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="bg-purple-600 hover:bg-purple-500 rounded-lg px-6 py-3 font-semibold disabled:opacity-50"
-                >
-                  {saving
-                    ? "Publishing..."
-                    : editingReview
-                      ? "Save changes"
-                      : "Publish review"}
-                </button>
-
-                {editingReview && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingReview(null);
-                      setComment("");
-                      setRating(10);
-                    }}
-                    className="bg-white/10 rounded-lg px-6 py-3"
-                  >
-                    Cancel
-                  </button>
-                )}
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-5xl sm:text-6xl font-bold tracking-tight text-[#ead7a6]">
+                    {reviews.length ? average.toFixed(1) : "—"}
+                  </span>
+                  <span className="text-lg text-[#c6a568]/70 font-medium">
+                    /10
+                  </span>
+                </div>
               </div>
-            </form>
-          ) : (
-            <p className="text-gray-400 mb-8">
-              Sign in to publish a review.
-            </p>
-          )}
+
+              <div className="sm:text-right">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#c6a568]/20 bg-black/20 px-4 py-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568]" />
+                  <span className="text-sm text-gray-300">
+                    {reviews.length} review{reviews.length !== 1 ? "s" : ""}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 mt-3">
+                  Based on community ratings
+                </p>
+              </div>
+            </div>
+
+            <div className="relative mt-6 h-px bg-gradient-to-r from-[#c6a568]/35 via-purple-500/20 to-transparent" />
+          </div>
+
+          {/* Review form */}
+          <div className="mb-10">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-xl border border-[#c6a568]/25 bg-[#c6a568]/10 flex items-center justify-center text-[#d8ba82]">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                </svg>
+              </div>
+
+              <div>
+                <h3 className="text-lg sm:text-xl font-semibold text-white">
+                  {editingReview ? "Edit my review" : "Write a review"}
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Share your experience with the community.
+                </p>
+              </div>
+            </div>
+
+            {userId ? (
+              <form
+                onSubmit={submitReview}
+                className="review-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6"
+              >
+                <div className="grid sm:grid-cols-[180px_minmax(0,1fr)] gap-5 sm:gap-7">
+                  <div>
+                    <label className="block mb-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#c6a568]">
+                      Your rating
+                    </label>
+
+                    <div className="relative">
+                      <select
+                        value={rating}
+                        onChange={(event) =>
+                          setRating(Number(event.target.value))
+                        }
+                        className="review-input appearance-none rounded-xl p-3 pr-10 w-full text-sm"
+                      >
+                        {Array.from(
+                          { length: 10 },
+                          (_, index) => index + 1
+                        ).map((number) => (
+                          <option key={number} value={number}>
+                            {number}/10
+                          </option>
+                        ))}
+                      </select>
+
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#c6a568] pointer-events-none"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </div>
+
+                    <p className="text-[11px] text-gray-500 mt-2">
+                      Give this game a score from 1 to 10.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block mb-2 text-xs font-semibold uppercase tracking-[0.13em] text-[#c6a568]">
+                      Your thoughts
+                    </label>
+
+                    <textarea
+                      value={comment}
+                      onChange={(event) =>
+                        setComment(event.target.value)
+                      }
+                      placeholder="What do you think about this game?"
+                      rows={4}
+                      className="review-input w-full rounded-xl p-3 text-sm resize-y min-h-[112px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-5 pt-5 border-t review-divider">
+                  <p className="text-xs text-gray-500">
+                    Your review will be visible to other members.
+                  </p>
+
+                  <div className="flex flex-col-reverse sm:flex-row gap-2">
+                    {editingReview && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingReview(null);
+                          setComment("");
+                          setRating(10);
+                        }}
+                        className="rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] px-5 py-3 text-sm font-medium text-gray-300 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="review-gold-button rounded-xl px-6 py-3 text-sm font-bold"
+                    >
+                      {saving
+                        ? "Publishing..."
+                        : editingReview
+                          ? "Save changes"
+                          : "Publish review"}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              <div className="review-panel rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <p className="font-semibold text-white">
+                    Join the conversation
+                  </p>
+                  <p className="text-sm text-gray-400 mt-1">
+                    Sign in to share your rating and write a review.
+                  </p>
+                </div>
+                <Link
+                  to="/login"
+                  className="review-gold-button inline-flex justify-center rounded-xl px-5 py-3 text-sm font-bold"
+                >
+                  Sign in
+                </Link>
+              </div>
+            )}
+          </div>
 
           {message && (
-            <p className="text-purple-300 mb-5">{message}</p>
+            <div className="mb-5 rounded-xl border border-[#c6a568]/20 bg-[#c6a568]/[0.06] px-4 py-3 text-sm text-[#ead7a6]">
+              {message}
+            </div>
           )}
 
           {error && (
-            <p className="text-red-400 mb-5">{error}</p>
+            <div className="mb-5 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-3 text-sm text-red-300">
+              {error}
+            </div>
           )}
 
-          <h3 className="text-xl font-semibold mb-4">
-            Member Reviews
-          </h3>
+          {/* Member reviews list */}
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold text-white">
+                Member Reviews
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">
+                Real opinions from players.
+              </p>
+            </div>
+
+            <span className="rounded-full border border-purple-400/20 bg-purple-500/[0.07] px-3 py-1.5 text-xs text-purple-200">
+              {reviews.length} total
+            </span>
+          </div>
 
           {reviews.length === 0 ? (
-            <p className="text-gray-400 mb-8">
-              No member reviews yet.
-            </p>
+            <div className="review-panel rounded-2xl sm:rounded-3xl p-7 sm:p-10 text-center">
+              <div className="mx-auto w-12 h-12 rounded-2xl border border-[#c6a568]/20 bg-[#c6a568]/[0.06] flex items-center justify-center text-[#c6a568] mb-4">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-6 h-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M8 10h8M8 14h5" />
+                  <path d="M21 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.2A8.5 8.5 0 1 1 21 11.5Z" />
+                </svg>
+              </div>
+              <p className="text-white font-semibold">
+                No reviews yet
+              </p>
+              <p className="text-sm text-gray-500 mt-2">
+                Be the first to share your thoughts about this game.
+              </p>
+            </div>
           ) : (
-            <div className="space-y-5 mb-10">
+            <div className="space-y-4 sm:space-y-5 mb-10">
               {reviews.map((review) => {
                 const reviewerName =
                   review.display_name ||
@@ -1304,14 +1529,14 @@ export default function Game() {
                 return (
                   <article
                     key={review.id}
-                    className="bg-[#171322] border border-purple-900/70 hover:border-purple-700 rounded-2xl p-5 transition-colors"
+                    className="review-card rounded-2xl sm:rounded-3xl p-4 sm:p-6"
                   >
-                    <div className="flex justify-between items-start gap-4">
+                    <div className="flex justify-between items-start gap-3 sm:gap-4">
                       <div className="flex items-center gap-3 min-w-0">
                         {review.username ? (
                           <Link
                             to={`/profile/${review.username}`}
-                            className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold"
+                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold"
                           >
                             {review.avatar_url ? (
                               <img
@@ -1324,7 +1549,7 @@ export default function Game() {
                             )}
                           </Link>
                         ) : (
-                          <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold">
+                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/40 bg-[#241a30] flex items-center justify-center text-[#ead7a6] font-semibold">
                             {review.avatar_url ? (
                               <img
                                 src={review.avatar_url}
@@ -1341,12 +1566,12 @@ export default function Game() {
                           {review.username ? (
                             <Link
                               to={`/profile/${review.username}`}
-                              className="font-semibold text-white hover:text-purple-300 transition-colors"
+                              className="font-semibold text-white hover:text-[#ead7a6] transition-colors break-words"
                             >
                               {reviewerName}
                             </Link>
                           ) : (
-                            <p className="font-semibold text-white">
+                            <p className="font-semibold text-white break-words">
                               {reviewerName}
                             </p>
                           )}
@@ -1370,9 +1595,9 @@ export default function Game() {
                       </div>
 
                       <div className="flex-shrink-0 text-right">
-                        <span className="inline-flex items-center gap-1 bg-purple-950/70 border border-purple-800/70 rounded-lg px-3 py-2 text-lg font-bold text-purple-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#c6a568]/35 bg-[#c6a568]/[0.08] px-3 py-2 text-lg font-bold text-[#ead7a6] shadow-[0_0_18px_rgba(198,165,104,0.05)]">
                           {review.rating}
-                          <span className="text-xs text-purple-400">
+                          <span className="text-xs font-medium text-[#c6a568]/70">
                             /10
                           </span>
                         </span>
@@ -1380,36 +1605,46 @@ export default function Game() {
                     </div>
 
                     {review.comment && (
-                      <p className="text-gray-300 mt-5 leading-relaxed whitespace-pre-wrap">
-                        {review.comment}
-                      </p>
+                      <div className="mt-5 rounded-xl border border-white/[0.045] bg-black/20 px-4 py-4">
+                        <p className="text-gray-300 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
+                          {review.comment}
+                        </p>
+                      </div>
                     )}
 
                     {review.user_id === userId && (
-                      <div className="flex gap-5 mt-5 pt-4 border-t border-white/5 text-sm">
+                      <div className="flex flex-wrap gap-5 mt-5 pt-4 border-t border-white/[0.06] text-sm">
                         <button
                           onClick={() => startEditing(review)}
-                          className="text-purple-300 hover:text-white transition-colors"
+                          className="text-[#c6a568] hover:text-[#ead7a6] transition-colors"
                         >
-                          Edit
+                          Edit review
                         </button>
 
                         <button
                           onClick={() => deleteReview(review.id)}
-                          className="text-red-400 hover:text-red-300 transition-colors"
+                          className="text-red-400/80 hover:text-red-300 transition-colors"
                         >
                           Delete
                         </button>
                       </div>
                     )}
 
-                    <div className="mt-6 pt-5 border-t border-purple-900/50">
-                      <h4 className="text-sm font-semibold text-gray-200 mb-4">
-                        Discussion ({commentsForReview.length})
-                      </h4>
+                    {/* Discussion */}
+                    <div className="mt-6 pt-5 border-t review-divider">
+                      <div className="flex items-center justify-between gap-3 mb-4">
+                        <h4 className="text-sm font-semibold text-gray-200">
+                          Discussion
+                        </h4>
+
+                        <span className="text-xs text-gray-500 rounded-full bg-white/[0.04] px-2.5 py-1">
+                          {commentsForReview.length} comment
+                          {commentsForReview.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
 
                       {commentsForReview.length > 0 && (
-                        <div className="space-y-4 mb-5">
+                        <div className="space-y-3 sm:space-y-4 mb-5">
                           {commentsForReview.map((reviewComment) => {
                             const commentAuthor =
                               reviewComment.display_name ||
@@ -1428,12 +1663,12 @@ export default function Game() {
                             return (
                               <div
                                 key={reviewComment.id}
-                                className="flex gap-3"
+                                className="flex gap-2.5 sm:gap-3"
                               >
                                 {reviewComment.username ? (
                                   <Link
                                     to={`/profile/${reviewComment.username}`}
-                                    className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/30 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-sm font-semibold"
+                                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/25 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-xs font-semibold"
                                   >
                                     {reviewComment.avatar_url ? (
                                       <img
@@ -1446,7 +1681,7 @@ export default function Game() {
                                     )}
                                   </Link>
                                 ) : (
-                                  <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/30 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-sm font-semibold">
+                                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 border border-[#c6a568]/25 bg-[#241a30] flex items-center justify-center text-[#ead7a6] text-xs font-semibold">
                                     {reviewComment.avatar_url ? (
                                       <img
                                         src={reviewComment.avatar_url}
@@ -1459,12 +1694,12 @@ export default function Game() {
                                   </div>
                                 )}
 
-                                <div className="flex-1 min-w-0 bg-[#090810]/70 rounded-xl p-3">
-                                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                                <div className="flex-1 min-w-0 bg-[#090810]/75 border border-purple-400/[0.10] rounded-xl p-3 sm:p-4">
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
                                     {reviewComment.username ? (
                                       <Link
                                         to={`/profile/${reviewComment.username}`}
-                                        className="text-sm font-semibold text-white hover:text-purple-300"
+                                        className="text-sm font-semibold text-white hover:text-[#ead7a6] transition-colors"
                                       >
                                         {commentAuthor}
                                       </Link>
@@ -1488,7 +1723,7 @@ export default function Game() {
 
                                     {reviewComment.updated_at !==
                                       reviewComment.created_at && (
-                                      <span className="text-xs text-gray-500">
+                                      <span className="text-[10px] uppercase tracking-wider text-gray-600">
                                         Edited
                                       </span>
                                     )}
@@ -1504,10 +1739,10 @@ export default function Game() {
                                           )
                                         }
                                         rows={3}
-                                        className="w-full bg-[#171322] border border-purple-800 rounded-lg p-3 text-sm mb-3"
+                                        className="review-input w-full rounded-lg p-3 text-sm mb-3 resize-y"
                                       />
 
-                                      <div className="flex gap-3 text-sm">
+                                      <div className="flex flex-wrap gap-3 text-sm">
                                         <button
                                           type="button"
                                           disabled={saving}
@@ -1516,7 +1751,7 @@ export default function Game() {
                                               reviewComment.id
                                             )
                                           }
-                                          className="text-purple-300 hover:text-white disabled:opacity-50"
+                                          className="text-[#c6a568] hover:text-[#ead7a6] disabled:opacity-50"
                                         >
                                           Save
                                         </button>
@@ -1534,14 +1769,14 @@ export default function Game() {
                                       </div>
                                     </div>
                                   ) : (
-                                    <p className="text-sm text-gray-300 whitespace-pre-wrap break-words">
+                                    <p className="text-sm text-gray-300 whitespace-pre-wrap break-words leading-relaxed">
                                       {reviewComment.content}
                                     </p>
                                   )}
 
                                   {reviewComment.user_id === userId &&
                                     !isEditing && (
-                                      <div className="flex gap-4 mt-3 text-xs">
+                                      <div className="flex gap-4 mt-3 pt-2 border-t border-white/[0.04] text-xs">
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -1552,7 +1787,7 @@ export default function Game() {
                                               reviewComment.content
                                             );
                                           }}
-                                          className="text-purple-300 hover:text-white"
+                                          className="text-[#c6a568] hover:text-[#ead7a6]"
                                         >
                                           Edit
                                         </button>
@@ -1564,7 +1799,7 @@ export default function Game() {
                                               reviewComment.id
                                             )
                                           }
-                                          className="text-red-400 hover:text-red-300"
+                                          className="text-red-400/80 hover:text-red-300"
                                         >
                                           Delete
                                         </button>
@@ -1582,7 +1817,7 @@ export default function Game() {
                           onSubmit={(event) =>
                             submitReviewComment(event, review.id)
                           }
-                          className="flex flex-col sm:flex-row gap-3"
+                          className="flex flex-col sm:flex-row gap-2.5 sm:gap-3"
                         >
                           <textarea
                             value={commentDrafts[review.id] ?? ""}
@@ -1594,7 +1829,7 @@ export default function Game() {
                             }
                             placeholder="Write a comment..."
                             rows={2}
-                            className="flex-1 min-w-0 bg-[#090810] border border-purple-900 rounded-xl p-3 text-sm focus:outline-none focus:border-purple-500"
+                            className="review-input flex-1 min-w-0 rounded-xl p-3 text-sm resize-y"
                           />
 
                           <button
@@ -1603,7 +1838,7 @@ export default function Game() {
                               saving ||
                               !(commentDrafts[review.id] ?? "").trim()
                             }
-                            className="self-end sm:self-auto bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl px-5 py-3 text-sm font-semibold transition-colors"
+                            className="review-purple-button w-full sm:w-auto sm:self-stretch rounded-xl px-5 py-3 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             Reply
                           </button>

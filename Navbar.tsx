@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import Logo from "./Logo";
+import Login from "../pages/Login";
 
 const links = [
   { to: "/", label: "Home", icon: "home" },
@@ -152,6 +153,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [profilePanelOpen, setProfilePanelOpen] = useState(false);
+  const [showAuthForm, setShowAuthForm] = useState(false);
   const [achievementToast, setAchievementToast] =
     useState<Notification | null>(null);
 
@@ -177,6 +179,7 @@ export default function Navbar() {
         setAchievementToast(null);
         setIsOpen(false);
         setProfilePanelOpen(false);
+        setShowAuthForm(false);
       }
     });
 
@@ -195,6 +198,7 @@ export default function Navbar() {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setProfilePanelOpen(false);
+        setShowAuthForm(false);
       }
     }
 
@@ -336,12 +340,17 @@ export default function Navbar() {
       return;
     }
 
+    setShowAuthForm(false);
     setProfilePanelOpen(true);
   }
 
   function goToSignIn() {
+    setShowAuthForm(true);
+  }
+
+  function closeProfilePanel() {
     setProfilePanelOpen(false);
-    navigate("/connexion");
+    setShowAuthForm(false);
   }
 
   return (
@@ -483,15 +492,21 @@ export default function Navbar() {
           className="nv-profile-overlay"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-              setProfilePanelOpen(false);
+              closeProfilePanel();
             }
           }}
         >
           <div
-            className="nv-profile-screen"
+            className={`nv-profile-screen ${
+              showAuthForm ? "nv-profile-auth-screen" : ""
+            }`}
             role="dialog"
             aria-modal="true"
-            aria-label="Welcome to Infinite Vault"
+            aria-label={
+              showAuthForm
+                ? "Infinite Vault sign in"
+                : "Welcome to Infinite Vault"
+            }
           >
             <div className="nv-profile-screen-glow" />
             <div className="nv-profile-screen-grid" />
@@ -499,7 +514,7 @@ export default function Navbar() {
             <button
               type="button"
               className="nv-profile-close"
-              onClick={() => setProfilePanelOpen(false)}
+              onClick={closeProfilePanel}
               aria-label="Close profile panel"
             >
               ×
@@ -511,58 +526,73 @@ export default function Navbar() {
               <span className="nv-profile-top-line" />
             </div>
 
-            <div className="nv-profile-screen-content">
-              <div className="nv-profile-emblem">
-                <div className="nv-profile-emblem-ring">
-                  <Logo size={100} />
-                </div>
-                <span className="nv-emblem-star">✦</span>
-                <span className="nv-emblem-star second">✧</span>
-              </div>
+            <div
+              className={`nv-profile-screen-content ${
+                showAuthForm ? "nv-profile-auth-content" : ""
+              }`}
+            >
+              {!showAuthForm ? (
+                <>
+                  <div className="nv-profile-emblem">
+                    <div className="nv-profile-emblem-ring">
+                      <Logo size={100} />
+                    </div>
+                    <span className="nv-emblem-star">✦</span>
+                    <span className="nv-emblem-star second">✧</span>
+                  </div>
 
-              <p className="nv-profile-eyebrow">
-                YOUR GAMING UNIVERSE
-              </p>
+                  <p className="nv-profile-eyebrow">
+                    YOUR GAMING UNIVERSE
+                  </p>
 
-              <h1>
-                ENTER THE
-                <br />
-                <span>INFINITE VAULT</span>
-              </h1>
+                  <h1>
+                    ENTER THE
+                    <br />
+                    <span>INFINITE VAULT</span>
+                  </h1>
 
-              <div className="nv-profile-divider">
-                <span />
-                <i>✦</i>
-                <span />
-              </div>
+                  <div className="nv-profile-divider">
+                    <span />
+                    <i>✦</i>
+                    <span />
+                  </div>
 
-              <p className="nv-profile-description">
-                Your collection. Your achievements.
-                <br />
-                Your gaming journey, all in one place.
-              </p>
+                  <p className="nv-profile-description">
+                    Your collection. Your achievements.
+                    <br />
+                    Your gaming journey, all in one place.
+                  </p>
 
-              <button
-                type="button"
-                className="nv-profile-signin"
-                onClick={goToSignIn}
-              >
-                <span>SIGN IN</span>
-                <span className="nv-profile-signin-arrow">↗</span>
-              </button>
+                  <button
+                    type="button"
+                    className="nv-profile-signin"
+                    onClick={goToSignIn}
+                  >
+                    <span>SIGN IN</span>
+                    <span className="nv-profile-signin-arrow">↗</span>
+                  </button>
 
-              <p className="nv-profile-bottom-text">
-                ACCESS YOUR PERSONAL VAULT
-              </p>
+                  <p className="nv-profile-bottom-text">
+                    ACCESS YOUR PERSONAL VAULT
+                  </p>
+                </>
+              ) : (
+                <Login
+                  embedded
+                  onBack={() => setShowAuthForm(false)}
+                />
+              )}
             </div>
 
-            <div className="nv-profile-screen-footer">
-              <span>DISCOVER</span>
-              <span className="nv-footer-diamond">◆</span>
-              <span>COLLECT</span>
-              <span className="nv-footer-diamond">◆</span>
-              <span>CONNECT</span>
-            </div>
+            {!showAuthForm && (
+              <div className="nv-profile-screen-footer">
+                <span>DISCOVER</span>
+                <span className="nv-footer-diamond">◆</span>
+                <span>COLLECT</span>
+                <span className="nv-footer-diamond">◆</span>
+                <span>CONNECT</span>
+              </div>
+            )}
 
             <div className="nv-profile-corner nv-corner-tl" />
             <div className="nv-profile-corner nv-corner-tr" />
@@ -982,6 +1012,11 @@ export default function Navbar() {
             max-width: 680px;
             margin: auto;
             padding: 45px 0;
+          }
+
+          .nv-profile-auth-content {
+            max-width: 760px;
+            padding: 20px 0;
           }
 
           .nv-profile-emblem {
@@ -1410,6 +1445,24 @@ export default function Navbar() {
               gap: 9px;
               font-size: 7px;
               letter-spacing: 2px;
+            }
+
+            .nv-profile-auth-content {
+              padding: 12px 0;
+            }
+
+            .nv-profile-auth-screen .nv-profile-screen-top {
+              margin-top: 5px;
+            }
+          }
+
+          @media (max-height: 760px) {
+            .nv-profile-auth-screen {
+              justify-content: flex-start;
+            }
+
+            .nv-profile-auth-screen .nv-profile-screen-content {
+              margin: 35px auto 20px;
             }
           }
 

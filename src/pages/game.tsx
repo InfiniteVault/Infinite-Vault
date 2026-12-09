@@ -73,7 +73,6 @@ export default function Game() {
   } | null;
 
   const cameFromLibrary = navigationState?.from === "/library";
-
   const fromTab = navigationState?.fromTab;
 
   const returnTab =
@@ -664,6 +663,79 @@ export default function Game() {
 
   return (
     <main className="min-h-screen bg-[#090810] text-white">
+      <style>{`
+        @keyframes vault-orbit {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes vault-orbit-reverse {
+          from { transform: rotate(360deg); }
+          to { transform: rotate(0deg); }
+        }
+
+        @keyframes vault-pulse {
+          0%, 100% {
+            transform: scale(0.94);
+            opacity: 0.55;
+          }
+          50% {
+            transform: scale(1.08);
+            opacity: 1;
+          }
+        }
+
+        @keyframes vault-float {
+          0%, 100% {
+            transform: translateY(0px);
+            opacity: 0.35;
+          }
+          50% {
+            transform: translateY(-13px);
+            opacity: 0.9;
+          }
+        }
+
+        @keyframes vault-glow {
+          0%, 100% {
+            opacity: 0.2;
+          }
+          50% {
+            opacity: 0.55;
+          }
+        }
+
+        .vault-orbit {
+          animation: vault-orbit 32s linear infinite;
+        }
+
+        .vault-orbit-reverse {
+          animation: vault-orbit-reverse 24s linear infinite;
+        }
+
+        .vault-pulse {
+          animation: vault-pulse 5s ease-in-out infinite;
+        }
+
+        .vault-float {
+          animation: vault-float 4s ease-in-out infinite;
+        }
+
+        .vault-glow {
+          animation: vault-glow 6s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .vault-orbit,
+          .vault-orbit-reverse,
+          .vault-pulse,
+          .vault-float,
+          .vault-glow {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
       <div className="max-w-6xl mx-auto px-5 py-10">
         <Link
           to={cameFromLibrary ? "/library" : "/"}
@@ -707,117 +779,11 @@ export default function Game() {
             </button>
 
             <Link
-              to="/bibliotheque"
+              to="/library"
               className="block text-center mt-3 text-purple-300 hover:text-white"
             >
               View my library →
             </Link>
-
-            {userId && isInLibrary && libraryEntry && (
-              <form
-                onSubmit={savePrivateDetails}
-                className="mt-8 bg-[#171322] border border-[#c6a568]/30 rounded-2xl p-5"
-              >
-                <div className="mb-5">
-                  <p className="text-[#c6a568] text-xs uppercase tracking-[0.2em] mb-2">
-                    Personal collection
-                  </p>
-                  <h2 className="text-xl font-bold text-white">
-                    My Private Details
-                  </h2>
-                  <p className="text-gray-400 text-xs mt-2">
-                    Only you can see these details.
-                  </p>
-                </div>
-
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    My Private Rating
-                  </label>
-                  <select
-                    value={privateRating}
-                    onChange={(event) =>
-                      setPrivateRating(event.target.value)
-                    }
-                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
-                  >
-                    <option value="">Not rated</option>
-                    {Array.from(
-                      { length: 11 },
-                      (_, index) => index
-                    ).map((number) => (
-                      <option key={number} value={number}>
-                        {number}/10
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    My Status
-                  </label>
-                  <select
-                    value={privateStatus}
-                    onChange={(event) =>
-                      setPrivateStatus(event.target.value)
-                    }
-                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
-                  >
-                    {STATUS_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    My Achievement Progress
-                  </label>
-                  <select
-                    value={achievementProgress}
-                    onChange={(event) =>
-                      setAchievementProgress(event.target.value)
-                    }
-                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
-                  >
-                    <option value="">Not set</option>
-                    {ACHIEVEMENT_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    My Private Comment
-                  </label>
-                  <textarea
-                    value={privateNote}
-                    onChange={(event) =>
-                      setPrivateNote(event.target.value)
-                    }
-                    placeholder="Write your personal thoughts about this game..."
-                    rows={4}
-                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-y"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingPrivate}
-                  className="w-full rounded-xl bg-[#c6a568] hover:bg-[#d8ba82] disabled:opacity-50 text-[#090810] px-5 py-3 font-bold transition-colors"
-                >
-                  {savingPrivate
-                    ? "Saving..."
-                    : "Save Private Details"}
-                </button>
-              </form>
-            )}
           </div>
 
           <div>
@@ -878,6 +844,195 @@ export default function Game() {
             </p>
           </div>
         </section>
+
+        {userId && isInLibrary && libraryEntry && (
+          <section className="grid md:grid-cols-2 gap-6 mt-10 items-stretch">
+            <form
+              onSubmit={savePrivateDetails}
+              className="bg-[#171322] border border-[#c6a568]/30 rounded-2xl p-5 md:p-6"
+            >
+              <div className="mb-5">
+                <p className="text-[#c6a568] text-xs uppercase tracking-[0.2em] mb-2">
+                  Personal collection
+                </p>
+                <h2 className="text-xl font-bold text-white">
+                  My Private Details
+                </h2>
+                <p className="text-gray-400 text-xs mt-2">
+                  Only you can see these details.
+                </p>
+              </div>
+
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  My Private Rating
+                </label>
+                <select
+                  value={privateRating}
+                  onChange={(event) =>
+                    setPrivateRating(event.target.value)
+                  }
+                  className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
+                >
+                  <option value="">Not rated</option>
+                  {Array.from(
+                    { length: 11 },
+                    (_, index) => index
+                  ).map((number) => (
+                    <option key={number} value={number}>
+                      {number}/10
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  My Status
+                </label>
+                <select
+                  value={privateStatus}
+                  onChange={(event) =>
+                    setPrivateStatus(event.target.value)
+                  }
+                  className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
+                >
+                  {STATUS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  My Achievement Progress
+                </label>
+                <select
+                  value={achievementProgress}
+                  onChange={(event) =>
+                    setAchievementProgress(event.target.value)
+                  }
+                  className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
+                >
+                  <option value="">Not set</option>
+                  {ACHIEVEMENT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  My Private Comment
+                </label>
+                <textarea
+                  value={privateNote}
+                  onChange={(event) =>
+                    setPrivateNote(event.target.value)
+                  }
+                  placeholder="Write your personal thoughts about this game..."
+                  rows={4}
+                  className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-y"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingPrivate}
+                className="w-full rounded-xl bg-[#c6a568] hover:bg-[#d8ba82] disabled:opacity-50 text-[#090810] px-5 py-3 font-bold transition-colors"
+              >
+                {savingPrivate
+                  ? "Saving..."
+                  : "Save Private Details"}
+              </button>
+            </form>
+
+            <div className="relative min-h-[480px] overflow-hidden rounded-2xl border border-purple-500/20 bg-[#100d1c] flex items-center justify-center">
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(124,58,237,0.18),transparent_65%)]" />
+
+              <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-purple-700/10 blur-3xl vault-glow" />
+              <div className="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-[#c6a568]/10 blur-3xl vault-glow" />
+
+              <div className="relative w-72 h-72 max-w-[85%] flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border border-purple-400/10 vault-pulse" />
+
+                <div className="absolute inset-4 rounded-full border border-dashed border-purple-400/20 vault-orbit" />
+
+                <div className="absolute inset-9 rounded-full border border-[#c6a568]/25 vault-orbit-reverse">
+                  <span className="absolute -top-1 left-1/2 w-2 h-2 rounded-full bg-[#e8d5a5] shadow-[0_0_14px_rgba(232,213,165,0.9)]" />
+                </div>
+
+                <div className="absolute inset-16 rounded-full border border-purple-300/20 vault-orbit">
+                  <span className="absolute top-1/2 -right-1 w-2 h-2 rounded-full bg-purple-300 shadow-[0_0_14px_rgba(192,132,252,0.9)]" />
+                </div>
+
+                <div className="absolute w-36 h-36 rounded-full bg-purple-600/10 blur-2xl vault-pulse" />
+
+                <div className="relative z-10 w-24 h-24 rounded-3xl border border-[#c6a568]/40 bg-gradient-to-br from-[#292039] to-[#100d1c] shadow-[0_0_45px_rgba(139,92,246,0.22)] flex items-center justify-center vault-pulse">
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="w-12 h-12 text-[#d8ba82]"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M32 5L53 17V41L32 59L11 41V17L32 5Z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      opacity="0.8"
+                    />
+                    <path
+                      d="M32 15L44 22V37L32 48L20 37V22L32 15Z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M32 25L38 29V36L32 41L26 36V29L32 25Z"
+                      fill="currentColor"
+                      fillOpacity="0.25"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M32 5V15M53 17L44 22M11 17L20 22"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      opacity="0.5"
+                    />
+                  </svg>
+                </div>
+
+                <span className="absolute top-8 left-10 w-1.5 h-1.5 rounded-full bg-purple-300 vault-float" />
+                <span className="absolute bottom-12 right-8 w-2 h-2 rounded-full bg-[#d8ba82] vault-float" style={{ animationDelay: "1s" }} />
+                <span className="absolute top-16 right-5 w-1 h-1 rounded-full bg-purple-200 vault-float" style={{ animationDelay: "2s" }} />
+                <span className="absolute bottom-7 left-16 w-1.5 h-1.5 rounded-full bg-purple-400 vault-float" style={{ animationDelay: "0.5s" }} />
+                <span className="absolute top-1/2 left-0 w-1 h-1 rounded-full bg-[#d8ba82] vault-float" style={{ animationDelay: "1.5s" }} />
+              </div>
+
+              <div className="absolute bottom-8 left-0 right-0 text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568] shadow-[0_0_8px_rgba(198,165,104,0.8)]" />
+                  <p className="text-[10px] uppercase tracking-[0.35em] text-[#c6a568]/80">
+                    Infinite Vault
+                  </p>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568] shadow-[0_0_8px_rgba(198,165,104,0.8)]" />
+                </div>
+                <p className="text-xs text-purple-200/40 tracking-[0.2em] uppercase">
+                  Your gaming universe
+                </p>
+              </div>
+
+              <div className="absolute top-5 left-5 w-8 h-8 border-t border-l border-purple-400/30 rounded-tl-lg" />
+              <div className="absolute top-5 right-5 w-8 h-8 border-t border-r border-purple-400/30 rounded-tr-lg" />
+              <div className="absolute bottom-5 left-5 w-8 h-8 border-b border-l border-purple-400/30 rounded-bl-lg" />
+              <div className="absolute bottom-5 right-5 w-8 h-8 border-b border-r border-purple-400/30 rounded-br-lg" />
+            </div>
+          </section>
+        )}
 
         {trailer && (
           <section className="mt-14">

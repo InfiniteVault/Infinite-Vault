@@ -299,7 +299,13 @@ export default function Library() {
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-gray-500">Status</span>
-                      <span className="truncate text-gray-300">
+                      <span
+                        className={`truncate font-semibold ${
+                          game.status === "Terminé"
+                            ? "text-green-400"
+                            : "text-gray-300"
+                        }`}
+                      >
                         {game.status
                           ? statusLabels[game.status]
                           : "Not set"}

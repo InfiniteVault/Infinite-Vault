@@ -20,6 +20,7 @@ type Notification = {
   message: string;
   is_read: boolean;
   created_at: string;
+  friendship_id?: number | null;
 };
 
 type IconName =
@@ -29,6 +30,8 @@ type IconName =
   | "statistics"
   | "friends"
   | "profile";
+
+type FriendRequestStatus = "accepted" | "declined";
 
 function NavIcon({ name }: { name: IconName }) {
   const common = {
@@ -157,6 +160,14 @@ export default function Navbar() {
   const [achievementToast, setAchievementToast] =
     useState<Notification | null>(null);
 
+  const [respondingIds, setRespondingIds] = useState<number[]>([]);
+  const [requestResults, setRequestResults] = useState<
+    Record<number, FriendRequestStatus>
+  >({});
+  const [requestErrors, setRequestErrors] = useState<
+    Record<number, string>
+  >({});
+
   const seenIds = useRef<Set<number> | null>(null);
 
   const unreadCount = notifications.filter(
@@ -180,6 +191,9 @@ export default function Navbar() {
         setIsOpen(false);
         setProfilePanelOpen(false);
         setShowAuthForm(false);
+        setRequestResults({});
+        setRequestErrors({});
+        setRespondingIds([]);
       }
     });
 
@@ -215,6 +229,9 @@ export default function Navbar() {
       setNotifications([]);
       setAchievementToast(null);
       seenIds.current = null;
+      setRequestResults({});
+      setRequestErrors({});
+      setRespondingIds([]);
       return;
     }
 
@@ -223,14 +240,16 @@ export default function Navbar() {
     async function loadNotifications() {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, type, title, message, is_read, created_at")
+        .select(
+          "id, type, title, message, is_read, created_at, friendship_id"
+        )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30);
 
       if (!mounted || error) return;
 
-      const freshNotifications = data ?? [];
+      const freshNotifications = (data ?? []) as Notification[];
 
       if (seenIds.current === null) {
         seenIds.current = new Set(
@@ -278,7 +297,7 @@ export default function Navbar() {
   }, [achievementToast]);
 
   async function markAsRead(notification: Notification) {
-    if (notification.is_read) return;
+    if (notification.is_read || !userId) return;
 
     const { error } = await supabase
       .from("notifications")
@@ -315,6 +334,77 @@ export default function Navbar() {
     }
 
     setLoading(false);
+  }
+
+  async function respondToFriendRequest(
+    notification: Notification,
+    status: FriendRequestStatus
+  ) {
+    if (
+      !userId ||
+      !notification.friendship_id ||
+      respondingIds.includes(notification.id) ||
+      requestResults[notification.id]
+    ) {
+      return;
+    }
+
+    setRespondingIds((previous) => [...previous, notification.id]);
+
+    setRequestErrors((previous) => {
+      const updated = { ...previous };
+      delete updated[notification.id];
+      return updated;
+    });
+
+    const { data, error } = await supabase
+      .from("friendships")
+      .update({
+        status,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", notification.friendship_id)
+      .eq("addressee_id", userId)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+
+    if (error || !data) {
+      setRequestErrors((previous) => ({
+        ...previous,
+        [notification.id]: error
+          ? "Unable to update this request. Please try again."
+          : "This friend request has already been answered.",
+      }));
+
+      setRespondingIds((previous) =>
+        previous.filter((id) => id !== notification.id)
+      );
+      return;
+    }
+
+    setRequestResults((previous) => ({
+      ...previous,
+      [notification.id]: status,
+    }));
+
+    setNotifications((previous) =>
+      previous.map((item) =>
+        item.id === notification.id
+          ? { ...item, is_read: true }
+          : item
+      )
+    );
+
+    await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("id", notification.id)
+      .eq("user_id", userId);
+
+    setRespondingIds((previous) =>
+      previous.filter((id) => id !== notification.id)
+    );
   }
 
   function getNotificationIcon(type: string) {
@@ -435,37 +525,119 @@ export default function Navbar() {
                         You're all caught up. No notifications yet.
                       </p>
                     ) : (
-                      notifications.map((notification) => (
-                        <button
-                          type="button"
-                          key={notification.id}
-                          onClick={() => markAsRead(notification)}
-                          className={`nv-notification-item ${
-                            notification.is_read ? "" : "unread"
-                          }`}
-                        >
-                          <span className="nv-notification-icon">
-                            {getNotificationIcon(notification.type)}
-                          </span>
+                      notifications.map((notification) => {
+                        const isFriendRequest =
+                          notification.type === "friend_request";
 
-                          <span className="nv-notification-content">
-                            <strong>{notification.title}</strong>
-                            <span>{notification.message}</span>
-                            <small>
-                              {new Date(
-                                notification.created_at
-                              ).toLocaleString("en-US", {
-                                dateStyle: "short",
-                                timeStyle: "short",
-                              })}
-                            </small>
-                          </span>
+                        const hasFriendshipId =
+                          Boolean(notification.friendship_id);
 
-                          {!notification.is_read && (
-                            <span className="nv-unread-dot" />
-                          )}
-                        </button>
-                      ))
+                        const isResponding = respondingIds.includes(
+                          notification.id
+                        );
+
+                        const requestResult =
+                          requestResults[notification.id];
+
+                        return (
+                          <div
+                            key={notification.id}
+                            className={`nv-notification-item ${
+                              notification.is_read ? "" : "unread"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => markAsRead(notification)}
+                              className="nv-notification-main"
+                            >
+                              <span className="nv-notification-icon">
+                                {getNotificationIcon(notification.type)}
+                              </span>
+
+                              <span className="nv-notification-content">
+                                <strong>{notification.title}</strong>
+                                <span>{notification.message}</span>
+                                <small>
+                                  {new Date(
+                                    notification.created_at
+                                  ).toLocaleString("en-US", {
+                                    dateStyle: "short",
+                                    timeStyle: "short",
+                                  })}
+                                </small>
+                              </span>
+
+                              {!notification.is_read && (
+                                <span className="nv-unread-dot" />
+                              )}
+                            </button>
+
+                            {isFriendRequest && (
+                              <div className="nv-friend-request-area">
+                                {requestResult ? (
+                                  <p className="nv-friend-request-result">
+                                    {requestResult === "accepted"
+                                      ? "✓ Friend request accepted"
+                                      : "Friend request declined"}
+                                  </p>
+                                ) : hasFriendshipId ? (
+                                  <>
+                                    <div className="nv-friend-request-actions">
+                                      <button
+                                        type="button"
+                                        className="nv-friend-request-button nv-accept-button"
+                                        disabled={isResponding}
+                                        onClick={() =>
+                                          respondToFriendRequest(
+                                            notification,
+                                            "accepted"
+                                          )
+                                        }
+                                      >
+                                        {isResponding
+                                          ? "Please wait..."
+                                          : "Accept"}
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        className="nv-friend-request-button nv-decline-button"
+                                        disabled={isResponding}
+                                        onClick={() =>
+                                          respondToFriendRequest(
+                                            notification,
+                                            "declined"
+                                          )
+                                        }
+                                      >
+                                        Decline
+                                      </button>
+                                    </div>
+
+                                    {requestErrors[notification.id] && (
+                                      <p className="nv-friend-request-error">
+                                        {requestErrors[notification.id]}
+                                      </p>
+                                    )}
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="nv-view-requests"
+                                    onClick={() => {
+                                      setIsOpen(false);
+                                      navigate("/amis");
+                                    }}
+                                  >
+                                    View friend requests
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -826,19 +998,32 @@ export default function Navbar() {
           .nv-notification-item {
             width: 100%;
             display: flex;
-            align-items: flex-start;
-            gap: 12px;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
             padding: 15px;
             border: none;
             border-bottom: 1px solid rgba(198,165,104,.10);
             color: #eee8f5;
             text-align: left;
-            cursor: pointer;
             background: transparent;
           }
 
           .nv-notification-item.unread {
             background: rgba(139,92,246,.10);
+          }
+
+          .nv-notification-main {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 0;
+            border: none;
+            color: inherit;
+            text-align: left;
+            cursor: pointer;
+            background: transparent;
           }
 
           .nv-notification-icon {
@@ -874,6 +1059,75 @@ export default function Navbar() {
             background: #8b5cf6;
             margin-top: 5px;
             flex-shrink: 0;
+          }
+
+          .nv-friend-request-area {
+            padding-left: 33px;
+          }
+
+          .nv-friend-request-actions {
+            display: flex;
+            gap: 8px;
+          }
+
+          .nv-friend-request-button {
+            min-width: 85px;
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .2s ease;
+          }
+
+          .nv-friend-request-button:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+          }
+
+          .nv-accept-button {
+            color: #f4e8d0;
+            background: rgba(116, 145, 99, .22);
+            border: 1px solid rgba(145, 184, 120, .5);
+          }
+
+          .nv-accept-button:hover:not(:disabled) {
+            background: rgba(116, 145, 99, .4);
+            border-color: #91b878;
+          }
+
+          .nv-decline-button {
+            color: #d9cbdc;
+            background: rgba(135, 94, 112, .13);
+            border: 1px solid rgba(181, 125, 145, .35);
+          }
+
+          .nv-decline-button:hover:not(:disabled) {
+            background: rgba(135, 94, 112, .28);
+            border-color: rgba(205, 145, 165, .65);
+          }
+
+          .nv-friend-request-result {
+            margin: 0;
+            color: #c6a568;
+            font-size: 11px;
+          }
+
+          .nv-friend-request-error {
+            margin: 7px 0 0;
+            color: #e59a9a;
+            font-size: 10px;
+            line-height: 1.4;
+          }
+
+          .nv-view-requests {
+            padding: 0;
+            color: #c6a568;
+            background: transparent;
+            border: none;
+            font-size: 11px;
+            text-decoration: underline;
+            cursor: pointer;
           }
 
           /* Full-screen profile entrance */
@@ -1449,6 +1703,10 @@ export default function Navbar() {
 
             .nv-profile-auth-screen .nv-profile-screen-top {
               margin-top: 5px;
+            }
+
+            .nv-friend-request-area {
+              padding-left: 0;
             }
           }
 

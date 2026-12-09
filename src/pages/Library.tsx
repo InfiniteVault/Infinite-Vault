@@ -292,7 +292,7 @@ export default function Library() {
                       <span className="text-gray-500">
                         My Achievement Progress
                       </span>
-                      <span className="font-semibold text-violet-300">
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-violet-300">
                         {getAchievementLabel(game.achievement_progress)}
                       </span>
                     </div>

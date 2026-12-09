@@ -1,5 +1,6 @@
+
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
   getGameById,
   coverUrl,
@@ -65,6 +66,7 @@ const ACHIEVEMENT_OPTIONS = [
 export default function Game() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const navigationState = location.state as {
     from?: string;
@@ -981,6 +983,15 @@ export default function Game() {
                   to="/statistics"
                   aria-label="Open my statistics"
                   title="View my statistics"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigate("/statistics");
+                    window.scrollTo({
+                      top: 0,
+                      left: 0,
+                      behavior: "instant",
+                    });
+                  }}
                   className="relative z-10 w-24 h-24 rounded-3xl border border-[#c6a568]/40 bg-gradient-to-br from-[#292039] to-[#100d1c] shadow-[0_0_45px_rgba(139,92,246,0.22)] flex items-center justify-center vault-pulse cursor-pointer transition-all duration-300 hover:border-[#e8d5a5]/80 hover:shadow-[0_0_65px_rgba(198,165,104,0.4)] hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d5a5] focus-visible:ring-offset-4 focus-visible:ring-offset-[#100d1c]"
                 >
                   <svg

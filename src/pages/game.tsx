@@ -1274,45 +1274,47 @@ export default function Game() {
             </div>
           </div>
 
-          {/* Average rating */}
-          <div className="review-panel relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 mb-8">
-            <div className="absolute -top-20 -right-12 w-56 h-56 rounded-full bg-purple-600/10 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 left-1/4 w-64 h-40 rounded-full bg-[#c6a568]/5 blur-3xl pointer-events-none" />
+          {/* Average rating: hidden until at least one review exists */}
+          {reviews.length > 0 && (
+            <div className="review-panel relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 mb-8">
+              <div className="absolute -top-20 -right-12 w-56 h-56 rounded-full bg-purple-600/10 blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-24 left-1/4 w-64 h-40 rounded-full bg-[#c6a568]/5 blur-3xl pointer-events-none" />
 
-            <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-[#c6a568]/80">
-                  Community score
-                </p>
-                <p className="text-sm text-gray-400 mt-2">
-                  Average member rating
-                </p>
+              <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.22em] text-[#c6a568]/80">
+                    Community score
+                  </p>
+                  <p className="text-sm text-gray-400 mt-2">
+                    Average member rating
+                  </p>
 
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-5xl sm:text-6xl font-bold tracking-tight text-[#ead7a6]">
-                    {reviews.length ? average.toFixed(1) : "—"}
-                  </span>
-                  <span className="text-lg text-[#c6a568]/70 font-medium">
-                    /10
-                  </span>
+                  <div className="flex items-baseline gap-2 mt-1">
+                    <span className="text-5xl sm:text-6xl font-bold tracking-tight text-[#ead7a6]">
+                      {average.toFixed(1)}
+                    </span>
+                    <span className="text-lg text-[#c6a568]/70 font-medium">
+                      /10
+                    </span>
+                  </div>
+                </div>
+
+                <div className="sm:text-right">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#c6a568]/20 bg-black/20 px-4 py-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568]" />
+                    <span className="text-sm text-gray-300">
+                      {reviews.length} review{reviews.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-3">
+                    Based on community ratings
+                  </p>
                 </div>
               </div>
 
-              <div className="sm:text-right">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#c6a568]/20 bg-black/20 px-4 py-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#c6a568]" />
-                  <span className="text-sm text-gray-300">
-                    {reviews.length} review{reviews.length !== 1 ? "s" : ""}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500 mt-3">
-                  Based on community ratings
-                </p>
-              </div>
+              <div className="relative mt-6 h-px bg-gradient-to-r from-[#c6a568]/35 via-purple-500/20 to-transparent" />
             </div>
-
-            <div className="relative mt-6 h-px bg-gradient-to-r from-[#c6a568]/35 via-purple-500/20 to-transparent" />
-          </div>
+          )}
 
           {/* Review form */}
           <div className="mb-10">

@@ -15,6 +15,8 @@ export interface IgdbGame {
     video_id: string;
     name: string;
   }[];
+  popularity?: number;
+  hypes?: number;
 }
 
 export function coverUrl(imageId: string | undefined): string | null {
@@ -49,7 +51,36 @@ export async function searchGames(
   if (error) throw new Error(error.message);
   if (data?.error) throw new Error(String(data.error));
 
-  return (data ?? []) as IgdbGame[];
+  const games = (data ?? []) as IgdbGame[];
+
+  const normalizedQuery = query.trim().toLowerCase();
+
+  return games.sort((a, b) => {
+    const aName = a.name.toLowerCase();
+    const bName = b.name.toLowerCase();
+
+    const aExact = aName === normalizedQuery ? 1 : 0;
+    const bExact = bName === normalizedQuery ? 1 : 0;
+
+    if (aExact !== bExact) return bExact - aExact;
+
+    const aStarts = aName.startsWith(normalizedQuery) ? 1 : 0;
+    const bStarts = bName.startsWith(normalizedQuery) ? 1 : 0;
+
+    if (aStarts !== bStarts) return bStarts - aStarts;
+
+    const aPopularity = a.popularity ?? 0;
+    const bPopularity = b.popularity ?? 0;
+
+    if (aPopularity !== bPopularity) {
+      return bPopularity - aPopularity;
+    }
+
+    const aRatingCount = a.total_rating_count ?? 0;
+    const bRatingCount = b.total_rating_count ?? 0;
+
+    return bRatingCount - aRatingCount;
+  });
 }
 
 export async function getGameById(
@@ -57,7 +88,6 @@ export async function getGameById(
 ): Promise<IgdbGame | null> {
   const idString = String(id).trim();
 
-  // Cas 1 : l'identifiant est un identifiant IGDB numérique.
   if (/^\d+$/.test(idString)) {
     const gameId = Number(idString);
 
@@ -77,8 +107,6 @@ export async function getGameById(
     return games.find((game) => game.id === gameId) ?? null;
   }
 
-  // Cas 2 : l'identifiant est un identifiant interne Supabase.
-  // On retrouve d'abord le jeu dans la table games.
   const { data: databaseGame, error: databaseError } = await supabase
     .from("games")
     .select("id, title, cover_url, release_date")
@@ -88,7 +116,6 @@ export async function getGameById(
   if (databaseError) throw databaseError;
   if (!databaseGame) return null;
 
-  // On recherche ensuite le jeu correspondant dans IGDB par son titre.
   const results = await searchGames(databaseGame.title, 0, 20, false);
 
   const normalizedTitle = databaseGame.title.trim().toLowerCase();
@@ -101,8 +128,6 @@ export async function getGameById(
     return exactMatch;
   }
 
-  // Si IGDB ne renvoie pas de correspondance exacte,
-  // on conserve au minimum les informations présentes dans Supabase.
   const coverMatch = databaseGame.cover_url?.match(
     /\/([^/]+)\.jpg(?:\?.*)?$/
   );

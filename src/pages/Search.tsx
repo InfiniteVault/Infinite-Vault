@@ -23,7 +23,7 @@ export default function Search() {
   async function runSearch(q: string) {
     const currentRequest = ++searchRequest.current;
 
-    if (!q.trim()) {
+    if (!q.trim() || q.trim().length < 2) {
       setResults([]);
       setError(null);
       setLoading(false);
@@ -60,14 +60,33 @@ export default function Search() {
   useEffect(() => {
     setQuery(urlQuery);
 
-    if (urlQuery.trim()) {
+    if (urlQuery.trim().length >= 2) {
       runSearch(urlQuery.trim());
     } else {
+      searchRequest.current++;
       setResults([]);
       setError(null);
+      setLoading(false);
       setSearched(false);
     }
   }, [urlQuery]);
+
+  useEffect(() => {
+    if (query.trim().length < 2) {
+      searchRequest.current++;
+      setResults([]);
+      setError(null);
+      setLoading(false);
+      setSearched(false);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      runSearch(query);
+    }, 350);
+
+    return () => window.clearTimeout(timeout);
+  }, [query]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -140,7 +159,7 @@ export default function Search() {
         <button
           type="submit"
           className="btn"
-          disabled={loading || !query.trim()}
+          disabled={loading || query.trim().length < 2}
         >
           {loading ? "Recherche…" : "Chercher"}
         </button>
@@ -162,6 +181,12 @@ export default function Search() {
       {!loading && !error && searched && results.length === 0 && (
         <div className="empty">
           <p>Aucun jeu trouvé.</p>
+        </div>
+      )}
+
+      {!searched && !loading && query.trim().length < 2 && (
+        <div className="empty">
+          <p>Commence à taper le nom d'un jeu pour voir les suggestions.</p>
         </div>
       )}
 

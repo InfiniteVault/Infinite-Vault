@@ -55,22 +55,73 @@ export async function searchGames(
 export async function getGameById(
   id: string | number
 ): Promise<IgdbGame | null> {
-  const gameId = Number(id);
+  const idString = String(id).trim();
 
-  if (!Number.isSafeInteger(gameId) || gameId <= 0) {
-    return null;
+  // Cas 1 : l'identifiant est un identifiant IGDB numérique.
+  if (/^\d+$/.test(idString)) {
+    const gameId = Number(idString);
+
+    if (!Number.isSafeInteger(gameId) || gameId <= 0) {
+      return null;
+    }
+
+    const { data, error } = await supabase.functions.invoke("search-games", {
+      body: { id: gameId },
+    });
+
+    if (error) throw new Error(error.message);
+    if (data?.error) throw new Error(String(data.error));
+
+    const games = (data ?? []) as IgdbGame[];
+
+    return games.find((game) => game.id === gameId) ?? null;
   }
 
-  const { data, error } = await supabase.functions.invoke("search-games", {
-    body: { id: gameId },
-  });
+  // Cas 2 : l'identifiant est un identifiant interne Supabase.
+  // On retrouve d'abord le jeu dans la table games.
+  const { data: databaseGame, error: databaseError } = await supabase
+    .from("games")
+    .select("id, title, cover_url, release_date")
+    .eq("id", idString)
+    .maybeSingle();
 
-  if (error) throw new Error(error.message);
-  if (data?.error) throw new Error(String(data.error));
+  if (databaseError) throw databaseError;
+  if (!databaseGame) return null;
 
-  const games = (data ?? []) as IgdbGame[];
+  // On recherche ensuite le jeu correspondant dans IGDB par son titre.
+  const results = await searchGames(databaseGame.title, 0, 20, false);
 
-  return games.find((game) => game.id === gameId) ?? null;
+  const normalizedTitle = databaseGame.title.trim().toLowerCase();
+
+  const exactMatch = results.find(
+    (game) => game.name.trim().toLowerCase() === normalizedTitle
+  );
+
+  if (exactMatch) {
+    return exactMatch;
+  }
+
+  // Si IGDB ne renvoie pas de correspondance exacte,
+  // on conserve au minimum les informations présentes dans Supabase.
+  const coverMatch = databaseGame.cover_url?.match(
+    /\/([^/]+)\.jpg(?:\?.*)?$/
+  );
+
+  const releaseTimestamp = databaseGame.release_date
+    ? Math.floor(new Date(databaseGame.release_date).getTime() / 1000)
+    : undefined;
+
+  return {
+    id: 0,
+    name: databaseGame.title,
+    cover: coverMatch?.[1]
+      ? { image_id: coverMatch[1] }
+      : undefined,
+    first_release_date:
+      releaseTimestamp && Number.isFinite(releaseTimestamp)
+        ? releaseTimestamp
+        : undefined,
+  };
 }
 
 export async function getRecommendations(

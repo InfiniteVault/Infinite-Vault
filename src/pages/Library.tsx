@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
 type Status = "À faire" | "En cours" | "Terminé" | "Abandonné";
@@ -11,6 +11,8 @@ type Game = {
   cover_url: string | null;
   private_rating: number | null;
   status: Status | null;
+  private_note: string | null;
+  achievement_progress: string | null;
 };
 
 const statuses: Status[] = [
@@ -27,12 +29,18 @@ const statusLabels: Record<Status, string> = {
   "Abandonné": "Dropped",
 };
 
+const achievementLabels: Record<string, string> = {
+  "0-25": "0–25%",
+  "25-50": "25–50%",
+  "50-75": "50–75%",
+  "75-100": "75–100%",
+  NA: "No achievements",
+};
+
 const selectStyle =
   "relative z-10 w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white cursor-pointer pointer-events-auto";
 
 export default function Library() {
-  const navigate = useNavigate();
-
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -48,20 +56,21 @@ export default function Library() {
       const { data: auth, error: authError } =
         await supabase.auth.getUser();
 
-      if (authError || !auth.user) {
+      if (authError) throw authError;
+
+      if (!auth.user) {
         setGames([]);
         return;
       }
 
       const { data: entries, error: entriesError } = await supabase
         .from("user_games")
-        .select("id, game_id, private_rating, status")
+        .select(
+          "id, game_id, private_rating, status, private_note, achievement_progress"
+        )
         .eq("user_id", auth.user.id);
 
-      if (entriesError) {
-        setError(entriesError.message);
-        return;
-      }
+      if (entriesError) throw entriesError;
 
       if (!entries || entries.length === 0) {
         setGames([]);
@@ -75,33 +84,38 @@ export default function Library() {
         .select("id, title, cover_url")
         .in("id", ids);
 
-      if (gamesError) {
-        setError(gamesError.message);
-        return;
-      }
+      if (gamesError) throw gamesError;
 
-      const result: Game[] = [];
+      const entriesByGameId = new Map(
+        entries.map((entry) => [entry.game_id, entry])
+      );
 
-      for (const game of gameData ?? []) {
-        const entry = entries.find(
-          (item) => item.game_id === game.id
-        );
+      const result: Game[] = (gameData ?? []).flatMap((game) => {
+        const entry = entriesByGameId.get(game.id);
 
-        if (!entry) continue;
+        if (!entry) return [];
 
-        result.push({
-          id: game.id,
-          title: game.title,
-          cover_url: game.cover_url,
-          private_rating: entry.private_rating,
-          status: (entry.status ?? null) as Status | null,
-        });
-      }
+        return [
+          {
+            id: game.id,
+            title: game.title,
+            cover_url: game.cover_url,
+            private_rating: entry.private_rating,
+            status: (entry.status ?? null) as Status | null,
+            private_note: entry.private_note,
+            achievement_progress: entry.achievement_progress,
+          },
+        ];
+      });
 
       setGames(result);
     } catch (error) {
       console.error("Library loading error:", error);
-      setError("Unable to load your library.");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load your library."
+      );
     } finally {
       setLoading(false);
     }
@@ -176,13 +190,13 @@ export default function Library() {
               type="search"
               placeholder="Search a game..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
               className="bg-[#090810] border border-purple-800 rounded-lg p-3 w-full"
             />
 
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(event) => setStatusFilter(event.target.value)}
               className={selectStyle}
             >
               <option value="Tous">All statuses</option>
@@ -195,7 +209,7 @@ export default function Library() {
 
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
+              onChange={(event) => setSort(event.target.value)}
               className={selectStyle}
             >
               <option value="title">Sort by title</option>
@@ -227,31 +241,80 @@ export default function Library() {
             No games match your filters.
           </p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {visible.map((game) => (
-              <button
+              <Link
                 key={game.id}
-                type="button"
-                onClick={() => navigate(`/game/${game.id}`)}
-                aria-label={`Open ${game.title}`}
+                to={`/game/${game.id}`}
+                className="group min-w-0 overflow-hidden rounded-xl border border-white/[0.07] bg-[#120e1c] transition duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_0_25px_rgba(168,85,247,0.2)]"
                 title={game.title}
-                className="group relative block w-full overflow-hidden rounded-xl border border-purple-900/60 bg-[#171322] transition-all duration-300 hover:border-purple-400 hover:shadow-[0_0_25px_rgba(168,85,247,0.2)] hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-purple-400"
               >
-                {game.cover_url ? (
-                  <img
-                    src={game.cover_url}
-                    alt={game.title}
-                    loading="lazy"
-                    className="w-full aspect-[3/4] object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                  />
-                ) : (
-                  <div className="w-full aspect-[3/4] flex items-center justify-center bg-[#211333] text-gray-400 text-sm">
-                    No cover available
-                  </div>
-                )}
+                <div className="relative aspect-[3/4] overflow-hidden bg-[#211333]">
+                  {game.cover_url ? (
+                    <img
+                      src={game.cover_url}
+                      alt={game.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center p-3 text-center text-xs text-gray-500">
+                      Cover unavailable
+                    </div>
+                  )}
+                </div>
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-              </button>
+                <div className="p-3">
+                  <h3 className="truncate text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
+                    {game.title}
+                  </h3>
+
+                  <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-gray-500">My rating</span>
+                      <span className="font-bold text-amber-200">
+                        {game.private_rating !== null
+                          ? `★ ${game.private_rating}/10`
+                          : "—"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-gray-500">Achievements</span>
+                      <span className="font-semibold text-violet-300">
+                        {game.achievement_progress
+                          ? achievementLabels[game.achievement_progress] ??
+                            game.achievement_progress
+                          : "Not set"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-gray-500">Status</span>
+                      <span className="truncate text-gray-300">
+                        {game.status
+                          ? statusLabels[game.status]
+                          : "Not set"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {game.private_note && (
+                    <div className="mt-3 border-t border-white/[0.06] pt-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
+                        Private comment
+                      </p>
+                      <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-gray-400">
+                        {game.private_note}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="mt-3 border-t border-white/[0.06] pt-3 text-xs font-semibold text-violet-400 transition group-hover:text-violet-300">
+                    View game →
+                  </div>
+                </div>
+              </Link>
             ))}
           </div>
         )}

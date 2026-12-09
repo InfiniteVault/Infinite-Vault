@@ -30,15 +30,23 @@ const statusLabels: Record<Status, string> = {
 };
 
 const achievementLabels: Record<string, string> = {
+  NA: "NA",
   "0-25": "0–25%",
   "25-50": "25–50%",
   "50-75": "50–75%",
   "75-100": "75–100%",
-  NA: "No achievements",
+  "100": "🏆 100%",
+  "100%": "🏆 100%",
 };
 
 const selectStyle =
   "relative z-10 w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white cursor-pointer pointer-events-auto";
+
+function getAchievementLabel(progress: string | null): string {
+  if (!progress) return "Not set";
+
+  return achievementLabels[progress] ?? progress;
+}
 
 export default function Library() {
   const [games, setGames] = useState<Game[]>([]);
@@ -246,6 +254,7 @@ export default function Library() {
               <Link
                 key={game.id}
                 to={`/game/${game.id}`}
+                state={{ from: "/library" }}
                 className="group min-w-0 overflow-hidden rounded-xl border border-white/[0.07] bg-[#120e1c] transition duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_0_25px_rgba(168,85,247,0.2)]"
                 title={game.title}
               >
@@ -280,12 +289,11 @@ export default function Library() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-gray-500">Achievements</span>
+                      <span className="text-gray-500">
+                        My Achievement Progress
+                      </span>
                       <span className="font-semibold text-violet-300">
-                        {game.achievement_progress
-                          ? achievementLabels[game.achievement_progress] ??
-                            game.achievement_progress
-                          : "Not set"}
+                        {getAchievementLabel(game.achievement_progress)}
                       </span>
                     </div>
 
@@ -302,7 +310,7 @@ export default function Library() {
                   {game.private_note && (
                     <div className="mt-3 border-t border-white/[0.06] pt-3">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
-                        Private comment
+                        My Private Comment
                       </p>
                       <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-gray-400">
                         {game.private_note}

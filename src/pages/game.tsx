@@ -55,20 +55,26 @@ const STATUS_OPTIONS = [
 ];
 
 const ACHIEVEMENT_OPTIONS = [
+  { value: "NA", label: "NA — No achievements" },
   { value: "0-25", label: "0–25%" },
   { value: "25-50", label: "25–50%" },
   { value: "50-75", label: "50–75%" },
   { value: "75-100", label: "75–100%" },
-  { value: "NA", label: "NA — No achievements" },
+  { value: "100%", label: "🏆 100%" },
 ];
 
 export default function Game() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
 
-  const fromTab = (
-    location.state as { fromTab?: number } | null
-  )?.fromTab;
+  const navigationState = location.state as {
+    from?: string;
+    fromTab?: number;
+  } | null;
+
+  const cameFromLibrary = navigationState?.from === "/library";
+
+  const fromTab = navigationState?.fromTab;
 
   const returnTab =
     typeof fromTab === "number" && fromTab >= 0 && fromTab <= 2
@@ -643,8 +649,11 @@ export default function Game() {
     return (
       <div className="min-h-screen bg-[#090810] text-white p-10">
         <p>{error || "Game not found."}</p>
-        <Link to="/" className="text-purple-400 underline">
-          Back to home
+        <Link
+          to={cameFromLibrary ? "/library" : "/"}
+          className="text-purple-400 underline"
+        >
+          Back
         </Link>
       </div>
     );
@@ -657,8 +666,8 @@ export default function Game() {
     <main className="min-h-screen bg-[#090810] text-white">
       <div className="max-w-6xl mx-auto px-5 py-10">
         <Link
-          to="/"
-          state={{ activeTab: returnTab }}
+          to={cameFromLibrary ? "/library" : "/"}
+          state={cameFromLibrary ? undefined : { activeTab: returnTab }}
           aria-label="Back"
           title="Back"
           className="group inline-flex h-11 w-11 items-center justify-center rounded-full border border-violet-400/20 bg-violet-500/10 text-violet-300 transition-all duration-300 hover:border-[#e8d5a5]/50 hover:bg-violet-500/20 hover:text-[#e8d5a5] hover:shadow-[0_0_20px_rgba(139,92,246,0.2)]"
@@ -763,21 +772,6 @@ export default function Game() {
                   </select>
                 </div>
 
-                <div className="mb-5">
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    My Private Comment
-                  </label>
-                  <textarea
-                    value={privateNote}
-                    onChange={(event) =>
-                      setPrivateNote(event.target.value)
-                    }
-                    placeholder="Write your personal thoughts about this game..."
-                    rows={4}
-                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-y"
-                  />
-                </div>
-
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     My Achievement Progress
@@ -796,6 +790,21 @@ export default function Game() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="mb-5">
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    My Private Comment
+                  </label>
+                  <textarea
+                    value={privateNote}
+                    onChange={(event) =>
+                      setPrivateNote(event.target.value)
+                    }
+                    placeholder="Write your personal thoughts about this game..."
+                    rows={4}
+                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-y"
+                  />
                 </div>
 
                 <button

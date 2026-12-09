@@ -39,6 +39,29 @@ type GameRow = {
   release_date: string | null;
 };
 
+type LibraryEntry = {
+  id: string;
+  private_rating: number | null;
+  private_note: string | null;
+  status: string | null;
+  achievement_progress: string | null;
+};
+
+const STATUS_OPTIONS = [
+  { value: "À faire", label: "Planned" },
+  { value: "En cours", label: "Playing" },
+  { value: "Terminé", label: "Completed" },
+  { value: "Abandonné", label: "Dropped" },
+];
+
+const ACHIEVEMENT_OPTIONS = [
+  { value: "0-25", label: "0–25%" },
+  { value: "25-50", label: "25–50%" },
+  { value: "50-75", label: "50–75%" },
+  { value: "75-100", label: "75–100%" },
+  { value: "NA", label: "NA — No achievements" },
+];
+
 export default function Game() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -68,6 +91,14 @@ export default function Game() {
   const [editingCommentContent, setEditingCommentContent] = useState("");
 
   const [isInLibrary, setIsInLibrary] = useState(false);
+  const [libraryEntry, setLibraryEntry] = useState<LibraryEntry | null>(
+    null
+  );
+
+  const [privateRating, setPrivateRating] = useState("10");
+  const [privateStatus, setPrivateStatus] = useState("À faire");
+  const [privateNote, setPrivateNote] = useState("");
+  const [achievementProgress, setAchievementProgress] = useState("");
 
   const [rating, setRating] = useState(10);
   const [comment, setComment] = useState("");
@@ -75,6 +106,7 @@ export default function Game() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingPrivate, setSavingPrivate] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -91,6 +123,27 @@ export default function Game() {
       ? reviews.reduce((total, review) => total + review.rating, 0) /
         reviews.length
       : 0;
+
+  function updatePrivateFields(entry: LibraryEntry | null) {
+    setLibraryEntry(entry);
+    setIsInLibrary(!!entry);
+
+    if (entry) {
+      setPrivateRating(
+        entry.private_rating != null
+          ? String(entry.private_rating)
+          : "10"
+      );
+      setPrivateStatus(entry.status || "À faire");
+      setPrivateNote(entry.private_note || "");
+      setAchievementProgress(entry.achievement_progress || "");
+    } else {
+      setPrivateRating("10");
+      setPrivateStatus("À faire");
+      setPrivateNote("");
+      setAchievementProgress("");
+    }
+  }
 
   async function getOrCreateGameRow(
     currentGame: IgdbGame
@@ -248,13 +301,16 @@ export default function Game() {
   ) {
     const { data, error } = await supabase
       .from("user_games")
-      .select("id")
+      .select(
+        "id, private_rating, private_note, status, achievement_progress"
+      )
       .eq("user_id", currentUserId)
       .eq("game_id", gameId)
       .maybeSingle();
 
     if (error) throw error;
-    setIsInLibrary(!!data);
+
+    updatePrivateFields(data as LibraryEntry | null);
   }
 
   useEffect(() => {
@@ -269,8 +325,8 @@ export default function Game() {
         setGameRow(null);
         setReviews([]);
         setReviewComments({});
-        setCommentDrafts({});
-        setIsInLibrary(false);
+        setCommentDrafts([]);
+        updatePrivateFields(null);
 
         const { data: authData } = await supabase.auth.getUser();
         const currentUserId = authData.user?.id ?? null;
@@ -306,7 +362,7 @@ export default function Game() {
         if (currentUserId) {
           await loadLibraryStatus(row.id, currentUserId);
         } else {
-          setIsInLibrary(false);
+          updatePrivateFields(null);
         }
       } catch (err) {
         if (!cancelled) {
@@ -335,19 +391,76 @@ export default function Game() {
     setSaving(true);
     setMessage("");
 
-    const { error } = await supabase.from("user_games").insert({
-      user_id: userId,
-      game_id: gameRow.id,
-    });
+    const { data, error } = await supabase
+      .from("user_games")
+      .insert({
+        user_id: userId,
+        game_id: gameRow.id,
+      })
+      .select(
+        "id, private_rating, private_note, status, achievement_progress"
+      )
+      .single();
 
     if (error) {
       setMessage(error.message);
     } else {
-      setIsInLibrary(true);
+      updatePrivateFields(data as LibraryEntry);
       setMessage("Game added to your library!");
     }
 
     setSaving(false);
+  }
+
+  async function savePrivateDetails(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (!userId || !libraryEntry) return;
+
+    setSavingPrivate(true);
+    setMessage("");
+
+    const ratingValue =
+      privateRating.trim() === "" ? null : Number(privateRating);
+
+    if (
+      ratingValue !== null &&
+      (!Number.isFinite(ratingValue) ||
+        ratingValue < 0 ||
+        ratingValue > 10)
+    ) {
+      setMessage("Your private rating must be between 0 and 10.");
+      setSavingPrivate(false);
+      return;
+    }
+
+    const updatedDetails = {
+      private_rating: ratingValue,
+      status: privateStatus,
+      private_note: privateNote.trim() || null,
+      achievement_progress: achievementProgress || null,
+    };
+
+    const { data, error } = await supabase
+      .from("user_games")
+      .update(updatedDetails)
+      .eq("id", libraryEntry.id)
+      .eq("user_id", userId)
+      .select(
+        "id, private_rating, private_note, status, achievement_progress"
+      )
+      .single();
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      updatePrivateFields(data as LibraryEntry);
+      setMessage("Your private game details have been saved!");
+    }
+
+    setSavingPrivate(false);
   }
 
   async function submitReview(
@@ -590,6 +703,112 @@ export default function Game() {
             >
               View my library →
             </Link>
+
+            {userId && isInLibrary && libraryEntry && (
+              <form
+                onSubmit={savePrivateDetails}
+                className="mt-8 bg-[#171322] border border-[#c6a568]/30 rounded-2xl p-5"
+              >
+                <div className="mb-5">
+                  <p className="text-[#c6a568] text-xs uppercase tracking-[0.2em] mb-2">
+                    Personal collection
+                  </p>
+                  <h2 className="text-xl font-bold text-white">
+                    My Private Details
+                  </h2>
+                  <p className="text-gray-400 text-xs mt-2">
+                    Only you can see these details.
+                  </p>
+                </div>
+
+                <div className="mb-5">
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    My Private Rating
+                  </label>
+                  <select
+                    value={privateRating}
+                    onChange={(event) =>
+                      setPrivateRating(event.target.value)
+                    }
+                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="">Not rated</option>
+                    {Array.from(
+                      { length: 11 },
+                      (_, index) => index
+                    ).map((number) => (
+                      <option key={number} value={number}>
+                        {number}/10
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mb-5">
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    My Status
+                  </label>
+                  <select
+                    value={privateStatus}
+                    onChange={(event) =>
+                      setPrivateStatus(event.target.value)
+                    }
+                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
+                  >
+                    {STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mb-5">
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    My Private Comment
+                  </label>
+                  <textarea
+                    value={privateNote}
+                    onChange={(event) =>
+                      setPrivateNote(event.target.value)
+                    }
+                    placeholder="Write your personal thoughts about this game..."
+                    rows={4}
+                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-y"
+                  />
+                </div>
+
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    My Achievement Progress
+                  </label>
+                  <select
+                    value={achievementProgress}
+                    onChange={(event) =>
+                      setAchievementProgress(event.target.value)
+                    }
+                    className="w-full bg-[#090810] border border-purple-800 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="">Not set</option>
+                    {ACHIEVEMENT_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingPrivate}
+                  className="w-full rounded-xl bg-[#c6a568] hover:bg-[#d8ba82] disabled:opacity-50 text-[#090810] px-5 py-3 font-bold transition-colors"
+                >
+                  {savingPrivate
+                    ? "Saving..."
+                    : "Save Private Details"}
+                </button>
+              </form>
+            )}
           </div>
 
           <div>

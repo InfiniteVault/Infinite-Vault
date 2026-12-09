@@ -92,7 +92,7 @@ export default function ResetPassword() {
     setSuccess(true);
 
     window.setTimeout(() => {
-      navigate("/recherche");
+      navigate("/");
     }, 2500);
   }
 

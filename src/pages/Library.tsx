@@ -55,6 +55,7 @@ export default function Library() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("Tous");
   const [sort, setSort] = useState("title");
+  const [removingGameId, setRemovingGameId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -132,6 +133,49 @@ export default function Library() {
   useEffect(() => {
     load();
   }, []);
+
+  async function removeGame(game: Game) {
+    const confirmed = window.confirm(
+      `Are you sure you want to remove "${game.title}" from your library?`
+    );
+
+    if (!confirmed) return;
+
+    setRemovingGameId(game.id);
+    setError("");
+
+    try {
+      const { data: auth, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError) throw authError;
+
+      if (!auth.user) {
+        throw new Error("You must be logged in to remove a game.");
+      }
+
+      const { error: deleteError } = await supabase
+        .from("user_games")
+        .delete()
+        .eq("user_id", auth.user.id)
+        .eq("game_id", game.id);
+
+      if (deleteError) throw deleteError;
+
+      setGames((currentGames) =>
+        currentGames.filter((item) => item.id !== game.id)
+      );
+    } catch (error) {
+      console.error("Remove game error:", error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to remove this game from your library."
+      );
+    } finally {
+      setRemovingGameId(null);
+    }
+  }
 
   const visible = useMemo(() => {
     let result = [...games];
@@ -251,84 +295,101 @@ export default function Library() {
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {visible.map((game) => (
-              <Link
+              <div
                 key={game.id}
-                to={`/game/${game.id}`}
-                state={{ from: "/library" }}
                 className="group min-w-0 overflow-hidden rounded-xl border border-white/[0.07] bg-[#120e1c] transition duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:shadow-[0_0_25px_rgba(168,85,247,0.2)]"
                 title={game.title}
               >
-                <div className="relative aspect-[3/4] overflow-hidden bg-[#211333]">
-                  {game.cover_url ? (
-                    <img
-                      src={game.cover_url}
-                      alt={game.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center p-3 text-center text-xs text-gray-500">
-                      Cover unavailable
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-3">
-                  <h3 className="truncate text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
-                    {game.title}
-                  </h3>
-
-                  <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-gray-500">My rating</span>
-                      <span className="font-bold text-amber-200">
-                        {game.private_rating !== null
-                          ? `★ ${game.private_rating}/10`
-                          : "—"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-gray-500">
-                        My Achievement Progress
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap font-semibold text-violet-300">
-                        {getAchievementLabel(game.achievement_progress)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-gray-500">Status</span>
-                      <span
-                        className={`truncate font-semibold ${
-                          game.status === "Terminé"
-                            ? "text-green-400"
-                            : "text-gray-300"
-                        }`}
-                      >
-                        {game.status
-                          ? statusLabels[game.status]
-                          : "Not set"}
-                      </span>
-                    </div>
+                <Link
+                  to={`/game/${game.id}`}
+                  state={{ from: "/library" }}
+                  className="block"
+                >
+                  <div className="relative aspect-[3/4] overflow-hidden bg-[#211333]">
+                    {game.cover_url ? (
+                      <img
+                        src={game.cover_url}
+                        alt={game.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center p-3 text-center text-xs text-gray-500">
+                        Cover unavailable
+                      </div>
+                    )}
                   </div>
 
-                  {game.private_note && (
-                    <div className="mt-3 border-t border-white/[0.06] pt-3">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
-                        My Private Comment
-                      </p>
-                      <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-gray-400">
-                        {game.private_note}
-                      </p>
-                    </div>
-                  )}
+                  <div className="p-3">
+                    <h3 className="truncate text-sm font-bold text-gray-100 transition group-hover:text-violet-300">
+                      {game.title}
+                    </h3>
 
-                  <div className="mt-3 border-t border-white/[0.06] pt-3 text-xs font-semibold text-violet-400 transition group-hover:text-violet-300">
-                    View game →
+                    <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-500">My rating</span>
+                        <span className="font-bold text-amber-200">
+                          {game.private_rating !== null
+                            ? `★ ${game.private_rating}/10`
+                            : "—"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-500">
+                          My Achievement Progress
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-semibold text-violet-300">
+                          {getAchievementLabel(game.achievement_progress)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-500">Status</span>
+                        <span
+                          className={`truncate font-semibold ${
+                            game.status === "Terminé"
+                              ? "text-green-400"
+                              : "text-gray-300"
+                          }`}
+                        >
+                          {game.status
+                            ? statusLabels[game.status]
+                            : "Not set"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {game.private_note && (
+                      <div className="mt-3 border-t border-white/[0.06] pt-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
+                          My Private Comment
+                        </p>
+                        <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-gray-400">
+                          {game.private_note}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="mt-3 border-t border-white/[0.06] pt-3 text-xs font-semibold text-violet-400 transition group-hover:text-violet-300">
+                      View game →
+                    </div>
                   </div>
+                </Link>
+
+                <div className="px-3 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => removeGame(game)}
+                    disabled={removingGameId === game.id}
+                    className="w-full rounded-lg border border-red-900/70 bg-red-950/40 px-3 py-2.5 text-xs font-semibold text-red-300 transition hover:border-red-500 hover:bg-red-900/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {removingGameId === game.id
+                      ? "Removing..."
+                      : "✕ Remove from Library"}
+                  </button>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         )}

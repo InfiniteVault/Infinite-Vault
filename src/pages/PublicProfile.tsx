@@ -52,6 +52,10 @@ type UnlockedAchievement = {
   unlocked_at: string;
 };
 
+type UnlockedReward = {
+  reward_id: string;
+};
+
 type ComparisonGame = PublicGame & {
   your_status: string;
   member_status: string;
@@ -163,6 +167,7 @@ export default function PublicProfile() {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [unlocked, setUnlocked] = useState<UnlockedAchievement[]>([]);
   const [rewards, setRewards] = useState<PublicReward[]>([]);
+  const [unlockedRewardIds, setUnlockedRewardIds] = useState<string[]>([]);
   const [comparison, setComparison] = useState<ComparisonData | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [friendship, setFriendship] = useState<Friendship | null>(null);
@@ -190,6 +195,7 @@ export default function PublicProfile() {
       setAchievements([]);
       setUnlocked([]);
       setRewards([]);
+      setUnlockedRewardIds([]);
       setComparison(null);
       setFriendship(null);
 
@@ -225,6 +231,7 @@ export default function PublicProfile() {
         { data: unlockedData },
         { data: comparisonData },
         { data: rewardData },
+        { data: unlockedRewardData },
       ] = await Promise.all([
         supabase.rpc("get_public_profile_games", {
           p_username: username,
@@ -245,6 +252,10 @@ export default function PublicProfile() {
         supabase
           .from("rewards")
           .select("id, slug, name, description, reward_type, rarity"),
+        supabase
+          .from("user_rewards")
+          .select("reward_id")
+          .eq("user_id", data.id),
       ]);
 
       if (cancelled) return;
@@ -262,6 +273,9 @@ export default function PublicProfile() {
       setAchievements((achievementData ?? []) as Achievement[]);
       setUnlocked((unlockedData ?? []) as UnlockedAchievement[]);
       setRewards((rewardData ?? []) as PublicReward[]);
+      setUnlockedRewardIds(
+        ((unlockedRewardData ?? []) as UnlockedReward[]).map((item) => item.reward_id)
+      );
 
       if (comparisonData && !comparisonData.error) {
         setComparison(comparisonData as ComparisonData);
@@ -427,6 +441,20 @@ export default function PublicProfile() {
   const unlockedCount = achievements.filter((achievement) =>
     unlockedIds.has(achievement.id)
   ).length;
+
+  const sortedAchievements = [...achievements].sort((a, b) => {
+    const aUnlocked = unlockedIds.has(a.id);
+    const bUnlocked = unlockedIds.has(b.id);
+    return Number(bUnlocked) - Number(aUnlocked) || a.requirement_value - b.requirement_value;
+  });
+
+  const avatarFrames = rewards
+    .filter((reward) => reward.reward_type === "avatar_frame")
+    .sort((a, b) => {
+      const aUnlocked = unlockedRewardIds.includes(a.id);
+      const bUnlocked = unlockedRewardIds.includes(b.id);
+      return Number(bUnlocked) - Number(aUnlocked) || a.name.localeCompare(b.name);
+    });
 
   const equippedTitle = rewards.find(
     (reward) =>
@@ -706,7 +734,7 @@ export default function PublicProfile() {
           <p style={emptyStyle}>No achievements available yet.</p>
         ) : (
           <div style={achievementGridStyle}>
-            {achievements.map((achievement) => {
+            {sortedAchievements.map((achievement) => {
               const unlockedAchievement = unlocked.find(
                 (item) => item.achievement_id === achievement.id
               );
@@ -771,6 +799,51 @@ export default function PublicProfile() {
                       </span>
                     </>
                   )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section style={gameSectionStyle}>
+        <div style={sectionHeaderStyle}>
+          <div>
+            <h2 style={sectionTitle}>Avatar Frames</h2>
+            <p style={mutedStyle}>
+              Discover every frame, including those this member has not unlocked yet.
+            </p>
+          </div>
+          <span style={countStyle}>
+            {avatarFrames.filter((frame) => unlockedRewardIds.includes(frame.id)).length} / {avatarFrames.length} unlocked
+          </span>
+        </div>
+
+        {avatarFrames.length === 0 ? (
+          <p style={emptyStyle}>No avatar frames available yet.</p>
+        ) : (
+          <div style={avatarFrameGridStyle}>
+            {avatarFrames.map((frame) => {
+              const isUnlocked = unlockedRewardIds.includes(frame.id);
+              const isEquipped = profile.equipped_avatar_frame === frame.slug;
+              const family = getRewardFamily(frame.slug);
+              const previewClass = `public-avatar-frame-preview family-${family} public-frame-${getRarityClass(frame.rarity)}`;
+
+              return (
+                <div
+                  key={frame.id}
+                  className={`public-avatar-frame-card ${isUnlocked ? "is-unlocked" : "is-locked"}`}
+                >
+                  <div className={previewClass} aria-label={`${frame.name} avatar frame preview`}>
+                    <span className="public-avatar-frame-preview-center">✦</span>
+                  </div>
+                  <h3>{frame.name}</h3>
+                  <span className={`public-frame-rarity rarity-${getRarityClass(frame.rarity)}`}>
+                    {frame.rarity}
+                  </span>
+                  <span className={`public-frame-unlock-status ${isUnlocked ? "unlocked" : "locked"}`}>
+                    {isEquipped ? "✦ Equipped" : isUnlocked ? "✓ Unlocked" : "🔒 Locked"}
+                  </span>
                 </div>
               );
             })}
@@ -1117,6 +1190,116 @@ function PublicProfileStyles() {
       .public-frame-rare::after {
         border-style: dashed;
         opacity: .82;
+      }
+
+      .public-avatar-frame-card {
+        min-width: 0;
+        min-height: 205px;
+        padding: 18px 12px 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        text-align: center;
+        background: linear-gradient(160deg, rgba(28,22,36,.96), rgba(13,11,19,.98));
+        border: 1px solid rgba(198,165,104,.2);
+        border-radius: 10px;
+        overflow: visible;
+      }
+
+      .public-avatar-frame-card.is-locked {
+        border-color: rgba(145,133,155,.2);
+      }
+
+      .public-avatar-frame-card h3 {
+        margin: 9px 0 0;
+        color: #eee8f5;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .public-avatar-frame-preview {
+        --family-a: #fff0b5;
+        --family-b: #9b7134;
+        --family-c: #f5d98e;
+        --family-glow: rgba(218,175,91,.38);
+        width: 82px;
+        height: 82px;
+        flex: 0 0 82px;
+        display: grid;
+        place-items: center;
+        position: relative;
+        border-radius: 50%;
+        border: 5px solid var(--family-b);
+        background: radial-gradient(circle, #17121e 0 52%, transparent 54%), conic-gradient(var(--family-b), var(--family-a), var(--family-c), var(--family-b), var(--family-a), var(--family-b));
+        box-shadow: 0 0 0 3px rgba(8,7,12,.95), 0 0 0 5px color-mix(in srgb, var(--family-a) 70%, transparent), 0 0 17px var(--family-glow), inset 0 2px 5px rgba(255,255,255,.55), inset 0 -5px 9px rgba(0,0,0,.7);
+      }
+
+      .public-avatar-frame-preview::before,
+      .public-avatar-frame-preview::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+
+      .public-avatar-frame-preview::before {
+        inset: -9px;
+        border: 2px solid color-mix(in srgb, var(--family-a) 75%, transparent);
+        box-shadow: 0 0 9px var(--family-glow);
+      }
+
+      .public-avatar-frame-preview::after {
+        inset: -13px;
+        border: 1px dashed color-mix(in srgb, var(--family-a) 65%, transparent);
+        opacity: .8;
+      }
+
+      .public-avatar-frame-preview-center {
+        color: var(--family-a);
+        font-size: 26px;
+        line-height: 1;
+        text-shadow: 0 0 9px var(--family-glow), 0 0 18px var(--family-glow);
+      }
+
+      .public-avatar-frame-card.is-locked .public-avatar-frame-preview {
+        filter: grayscale(.82) brightness(.62);
+      }
+
+      .public-avatar-frame-card.is-locked .public-avatar-frame-preview-center {
+        color: #b6adb9;
+        text-shadow: none;
+      }
+
+      .public-frame-rarity {
+        font-size: 9px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        font-weight: 700;
+      }
+
+      .public-frame-rarity.rarity-common { color: #aaa0b5; }
+      .public-frame-rarity.rarity-rare { color: #60a5fa; }
+      .public-frame-rarity.rarity-epic { color: #b084f5; }
+      .public-frame-rarity.rarity-legendary { color: #c6a568; }
+
+      .public-frame-unlock-status {
+        margin-top: 2px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .4px;
+      }
+
+      .public-frame-unlock-status.unlocked { color: #9bd6a9; }
+      .public-frame-unlock-status.locked { color: #8f8499; }
+
+      .public-frame-legendary.public-avatar-frame-preview {
+        animation: public-legendary-frame 3s ease-in-out infinite;
+      }
+
+      .public-frame-epic.public-avatar-frame-preview::before {
+        border-width: 3px;
       }
 
       .public-equipped-title {
@@ -1512,6 +1695,13 @@ const emptyStyle: React.CSSProperties = {
   background: "#100d14",
   border: "1px solid rgba(198,165,104,0.15)",
   borderRadius: 8,
+};
+
+const avatarFrameGridStyle: React.CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))",
+  gap: 18,
+  padding: "8px 5px 14px",
 };
 
 const achievementGridStyle: React.CSSProperties = {

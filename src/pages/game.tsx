@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -925,8 +924,8 @@ export default function Game() {
 
         /*
          * Mobile game header:
-         * stretch both columns to the same height and push the
-         * left-side library actions to the bottom, level with IGDB.
+         * keep the library actions aligned with IGDB rating,
+         * while giving the cover more room and presence.
          */
         @media (max-width: 640px) {
           .vault-page .game-header {
@@ -990,7 +989,7 @@ export default function Game() {
         </Link>
 
         {/* Game header */}
-        <section className="game-header grid grid-cols-[150px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-stretch md:items-start">
+        <section className="game-header grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-5 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-stretch md:items-start">
           <div className="game-header-cover-column min-w-0">
             {cover && (
               <img

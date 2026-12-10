@@ -15,6 +15,7 @@ import PublicProfile from "./pages/PublicProfile";
 import Friends from "./pages/Friends";
 import ActivityFeed from "./pages/ActivityFeed";
 import ResetPassword from "./pages/ResetPassword";
+import Rewards from "./pages/Rewards";
 
 function App() {
   return (
@@ -63,6 +64,10 @@ function App() {
         {/* Members */}
         <Route path="/members" element={<Members />} />
         <Route path="/membres" element={<Members />} />
+
+        {/* Rewards */}
+        <Route path="/rewards" element={<Rewards />} />
+        <Route path="/recompenses" element={<Rewards />} />
 
         {/* Fallback */}
         <Route path="*" element={<Home />} />

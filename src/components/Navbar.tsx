@@ -11,6 +11,7 @@ const links = [
   { to: "/activity", label: "Activity", icon: "activity" },
   { to: "/statistiques", label: "Statistics", icon: "statistics" },
   { to: "/amis", label: "Friends", icon: "friends" },
+  { to: "/rewards", label: "Rewards", icon: "rewards" },
 ];
 
 type Notification = {
@@ -29,6 +30,7 @@ type IconName =
   | "activity"
   | "statistics"
   | "friends"
+  | "rewards"
   | "profile";
 
 type FriendRequestStatus = "accepted" | "declined";
@@ -89,6 +91,18 @@ function NavIcon({ name }: { name: IconName }) {
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+
+    case "rewards":
+      return (
+        <svg {...common}>
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+          <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+          <path d="M7 6H4v2a4 4 0 0 0 4 4" />
+          <path d="M17 6h3v2a4 4 0 0 1-4 4" />
+          <path d="m12 6 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 8.3l2-.3 1-2Z" />
         </svg>
       );
 
@@ -1719,7 +1733,6 @@ export default function Navbar() {
               margin: 35px auto 20px;
             }
           }
-
 
           /* Mobile-first refinements */
           @media (max-width: 560px) {

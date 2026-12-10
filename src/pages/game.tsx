@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -776,10 +775,6 @@ export default function Game() {
           animation: remove-modal-enter 0.25s ease-out both;
         }
 
-        /*
-         * Infinite Vault visual identity:
-         * deep purple surfaces with consistent gold detailing.
-         */
         .vault-page {
           --vault-gold: #c6a568;
           --vault-gold-light: #e8d5a5;
@@ -927,7 +922,27 @@ export default function Game() {
           box-shadow: 0 8px 24px rgba(198, 165, 104, 0.12);
         }
 
+        /*
+         * Mobile game header:
+         * stretch both columns to the same height and push the
+         * left-side library actions to the bottom, level with IGDB.
+         */
         @media (max-width: 640px) {
+          .vault-page .game-header {
+            align-items: stretch;
+          }
+
+          .vault-page .game-header-cover-column {
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+          }
+
+          .vault-page .game-header-library-actions {
+            margin-top: auto;
+            padding-top: 12px;
+          }
+
           .vault-page .review-card:hover {
             transform: none;
           }
@@ -974,8 +989,8 @@ export default function Game() {
         </Link>
 
         {/* Game header */}
-        <section className="grid grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-start">
-          <div className="min-w-0">
+        <section className="game-header grid grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-stretch md:items-start">
+          <div className="game-header-cover-column min-w-0">
             {cover && (
               <img
                 src={cover}
@@ -985,7 +1000,7 @@ export default function Game() {
             )}
 
             {isInLibrary ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 sm:mt-5">
+              <div className="game-header-library-actions grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 sm:mt-5">
                 <Link
                   to="/library"
                   className="vault-library-button min-w-0 flex items-center justify-center gap-2 rounded-xl border px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold transition-all duration-200"
@@ -1029,7 +1044,7 @@ export default function Game() {
                 </button>
               </div>
             ) : (
-              <>
+              <div className="game-header-library-actions">
                 <button
                   onClick={addToLibrary}
                   disabled={saving}
@@ -1044,7 +1059,7 @@ export default function Game() {
                 >
                   View my library →
                 </Link>
-              </>
+              </div>
             )}
           </div>
 

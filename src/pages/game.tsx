@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import {
@@ -989,7 +990,7 @@ export default function Game() {
         </Link>
 
         {/* Game header */}
-        <section className="game-header grid grid-cols-[140px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-stretch md:items-start">
+        <section className="game-header grid grid-cols-[150px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] md:grid-cols-[280px_minmax(0,1fr)] gap-4 sm:gap-6 md:gap-8 mt-6 md:mt-8 items-stretch md:items-start">
           <div className="game-header-cover-column min-w-0">
             {cover && (
               <img
@@ -1104,7 +1105,7 @@ export default function Game() {
             </div>
 
             {igdbRating !== null && (
-              <div className="mb-2 sm:mb-4">
+              <div className="mb-0 sm:mb-4">
                 <p className="text-gray-400 text-xs sm:text-sm">
                   IGDB Rating
                 </p>

@@ -32,18 +32,54 @@ type UnlockedReward = {
 type CategoryFilter = "all" | "title" | "avatar_frame";
 type RarityFilter = "all" | Rarity;
 
-const rarityLabels: Record<Rarity, string> = {
-  Common: "Common",
-  Rare: "Rare",
-  Epic: "Epic",
-  Legendary: "Legendary",
+const rarityInfo: Record<
+  Rarity,
+  { label: string; icon: string; description: string }
+> = {
+  Common: {
+    label: "COMMON",
+    icon: "◇",
+    description: "The beginning of a collection.",
+  },
+  Rare: {
+    label: "RARE",
+    icon: "✧",
+    description: "A reward earned through dedication.",
+  },
+  Epic: {
+    label: "EPIC",
+    icon: "◆",
+    description: "A mark of a remarkable player.",
+  },
+  Legendary: {
+    label: "LEGENDARY",
+    icon: "✦",
+    description: "A legacy reserved for the exceptional.",
+  },
 };
 
-const rarityDescriptions: Record<Rarity, string> = {
-  Common: "A first step into your collection.",
-  Rare: "A mark of dedication.",
-  Epic: "An achievement worth remembering.",
-  Legendary: "Reserved for the exceptional.",
+const rewardIcons: Record<string, string> = {
+  the_initiate: "⚔",
+  gilded_entry: "♛",
+  the_curator: "✧",
+  obsidian_crest: "◈",
+  infinite_collector: "✦",
+  the_finisher: "☠",
+  royal_insignia: "♜",
+  the_veteran: "⚜",
+  eternal_vault: "♕",
+};
+
+const rewardFlavours: Record<string, string> = {
+  the_initiate: "FIRST STEPS",
+  gilded_entry: "GILDED RELIC",
+  the_curator: "THE ARCHIVIST",
+  obsidian_crest: "OBSIDIAN",
+  infinite_collector: "INFINITE",
+  the_finisher: "THE FINISHER",
+  royal_insignia: "ROYAL",
+  the_veteran: "VETERAN",
+  eternal_vault: "ETERNAL",
 };
 
 function getInitials(name: string) {
@@ -59,67 +95,161 @@ function rewardClass(slug: string) {
   return slug.replace(/[^a-z0-9_-]/gi, "-").toLowerCase();
 }
 
-function RarityIcon({ rarity }: { rarity: Rarity }) {
-  if (rarity === "Legendary") {
-    return <span className="reward-rarity-symbol">✦</span>;
-  }
-
-  if (rarity === "Epic") {
-    return <span className="reward-rarity-symbol">◆</span>;
-  }
-
-  if (rarity === "Rare") {
-    return <span className="reward-rarity-symbol">✧</span>;
-  }
-
-  return <span className="reward-rarity-symbol">◇</span>;
+function getRewardIcon(slug: string, type: RewardType) {
+  return rewardIcons[slug] || (type === "title" ? "✦" : "◈");
 }
 
-function RewardVisual({
+function RarityIcon({ rarity }: { rarity: Rarity }) {
+  return (
+    <span className={`rarity-icon rarity-icon-${rarity.toLowerCase()}`}>
+      {rarityInfo[rarity].icon}
+    </span>
+  );
+}
+
+function FrameArtwork({
   reward,
   locked = false,
 }: {
   reward: Reward;
   locked?: boolean;
 }) {
-  const isFrame = reward.reward_type === "avatar_frame";
+  const slug = rewardClass(reward.slug);
 
   return (
     <div
       className={[
-        "reward-visual",
-        `reward-${rewardClass(reward.slug)}`,
-        `rarity-${reward.rarity.toLowerCase()}`,
-        isFrame ? "visual-frame" : "visual-title",
-        locked ? "visual-locked" : "",
+        "frame-artwork",
+        `art-${slug}`,
+        `art-${reward.rarity.toLowerCase()}`,
+        locked ? "art-locked" : "",
       ].join(" ")}
     >
-      <div className="reward-visual-orbit" />
-      <div className="reward-visual-inner">
-        {isFrame ? (
-          <div className="reward-avatar-demo">
-            <div className="reward-avatar-demo-face">
-              <span>V</span>
+      <div className="art-backdrop-grid" />
+      <div className="art-glow" />
+
+      <div className="art-rays">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+
+      <div className="art-orbit art-orbit-one" />
+      <div className="art-orbit art-orbit-two" />
+
+      <div className="art-frame">
+        <div className="art-frame-outer">
+          <div className="art-frame-middle">
+            <div className="art-frame-inner">
+              <div className="art-avatar-placeholder">
+                <span>{getRewardIcon(reward.slug, reward.reward_type)}</span>
+              </div>
             </div>
           </div>
-        ) : (
-          <div className="reward-title-demo">
-            <span className="reward-title-star">✦</span>
-            <span>{reward.name}</span>
-            <span className="reward-title-star">✦</span>
-          </div>
-        )}
+        </div>
+
+        <span className="art-corner corner-top-left">✦</span>
+        <span className="art-corner corner-top-right">✦</span>
+        <span className="art-corner corner-bottom-left">✧</span>
+        <span className="art-corner corner-bottom-right">✧</span>
       </div>
-      <div className="reward-visual-shine" />
+
+      <div className="art-decoration art-decoration-one">✦</div>
+      <div className="art-decoration art-decoration-two">✧</div>
+      <div className="art-decoration art-decoration-three">·</div>
+      <div className="art-decoration art-decoration-four">✦</div>
+
       {reward.rarity === "Legendary" && (
         <>
-          <span className="reward-particle particle-one">✦</span>
-          <span className="reward-particle particle-two">✧</span>
-          <span className="reward-particle particle-three">✦</span>
+          <div className="legendary-halo" />
+          <div className="legendary-flare flare-one">✦</div>
+          <div className="legendary-flare flare-two">✧</div>
+          <div className="legendary-flare flare-three">✦</div>
+          <div className="legendary-flare flare-four">✧</div>
         </>
       )}
-      {locked && <div className="reward-lock-overlay">?</div>}
+
+      {locked && (
+        <div className="art-lock">
+          <span>?</span>
+          <small>NOT YET DISCOVERED</small>
+        </div>
+      )}
     </div>
+  );
+}
+
+function TitleArtwork({
+  reward,
+  locked = false,
+}: {
+  reward: Reward;
+  locked?: boolean;
+}) {
+  const slug = rewardClass(reward.slug);
+
+  return (
+    <div
+      className={[
+        "title-artwork",
+        `art-${slug}`,
+        `art-${reward.rarity.toLowerCase()}`,
+        locked ? "art-locked" : "",
+      ].join(" ")}
+    >
+      <div className="title-art-stars">
+        <span>✦</span>
+        <span>✧</span>
+        <span>✦</span>
+        <span>·</span>
+        <span>✧</span>
+        <span>✦</span>
+      </div>
+
+      <div className="title-art-emblem">
+        <div className="title-emblem-ring">
+          <span>{getRewardIcon(reward.slug, reward.reward_type)}</span>
+        </div>
+      </div>
+
+      <div className="title-art-name">
+        <span className="title-art-line" />
+        <strong>{reward.name}</strong>
+        <span className="title-art-line" />
+      </div>
+
+      <span className="title-art-subtitle">
+        {rewardFlavours[reward.slug] || "INFINITE VAULT"}
+      </span>
+
+      <div className="title-art-shine" />
+
+      {locked && (
+        <div className="art-lock">
+          <span>?</span>
+          <small>NOT YET DISCOVERED</small>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RewardArtwork({
+  reward,
+  locked,
+}: {
+  reward: Reward;
+  locked: boolean;
+}) {
+  return reward.reward_type === "avatar_frame" ? (
+    <FrameArtwork reward={reward} locked={locked} />
+  ) : (
+    <TitleArtwork reward={reward} locked={locked} />
   );
 }
 
@@ -136,40 +266,51 @@ function RewardCard({
   onEquip: () => void;
   busy: boolean;
 }) {
+  const rarity = reward.rarity.toLowerCase();
+
   return (
     <article
       className={[
         "reward-card",
         `card-${rewardClass(reward.slug)}`,
-        `card-rarity-${reward.rarity.toLowerCase()}`,
+        `card-${rarity}`,
         unlocked ? "is-unlocked" : "is-locked",
         equipped ? "is-equipped" : "",
       ].join(" ")}
     >
       <div className="reward-card-top">
-        <span className={`reward-rarity rarity-text-${reward.rarity.toLowerCase()}`}>
+        <span className={`reward-rarity rarity-text-${rarity}`}>
           <RarityIcon rarity={reward.rarity} />
-          {rarityLabels[reward.rarity]}
+          {rarityInfo[reward.rarity].label}
         </span>
 
         <span className="reward-type">
-          {reward.reward_type === "title" ? "TITLE" : "AVATAR FRAME"}
+          {reward.reward_type === "title" ? "✧ TITLE" : "◈ AVATAR FRAME"}
         </span>
       </div>
 
-      <RewardVisual reward={reward} locked={!unlocked} />
+      <RewardArtwork reward={reward} locked={!unlocked} />
 
       <div className="reward-card-content">
-        <h3>{reward.name}</h3>
-        <p>{reward.description || rarityDescriptions[reward.rarity]}</p>
+        <div className="reward-name-row">
+          <h3>{reward.name}</h3>
+          {equipped && <span className="equipped-check">✓</span>}
+        </div>
+
+        <p>{reward.description || rarityInfo[reward.rarity].description}</p>
 
         <div className="reward-card-status">
           {unlocked ? (
-            <span className="status-unlocked">● UNLOCKED</span>
+            <span className="status-unlocked">
+              <i /> UNLOCKED
+            </span>
           ) : (
-            <span className="status-locked">● LOCKED</span>
+            <span className="status-locked">
+              <i /> LOCKED
+            </span>
           )}
-          {equipped && <span className="status-equipped">EQUIPPED</span>}
+
+          {equipped && <span className="status-equipped">✦ EQUIPPED</span>}
         </div>
 
         <button
@@ -182,12 +323,12 @@ function RewardCard({
           onClick={onEquip}
         >
           {busy
-            ? "PLEASE WAIT..."
+            ? "UPDATING..."
             : equipped
-              ? "UNEQUIP"
+              ? "UNEQUIP REWARD"
               : unlocked
                 ? "EQUIP REWARD"
-                : "NOT UNLOCKED"}
+                : "LOCKED"}
         </button>
       </div>
     </article>
@@ -313,6 +454,14 @@ export default function Rewards() {
     unlockedIds.has(reward.id)
   ).length;
 
+  const titleCount = rewards.filter(
+    (reward) => reward.reward_type === "title"
+  ).length;
+
+  const frameCount = rewards.filter(
+    (reward) => reward.reward_type === "avatar_frame"
+  ).length;
+
   async function equipReward(reward: Reward) {
     if (!userId || !profile || !unlockedIds.has(reward.id)) return;
 
@@ -379,8 +528,9 @@ export default function Rewards() {
     return (
       <main className="rewards-page">
         <div className="rewards-loading">
-          <div className="rewards-loading-symbol">✦</div>
-          <p>Opening your vault...</p>
+          <div className="loading-rune">✦</div>
+          <p>OPENING YOUR VAULT</p>
+          <div className="loading-line" />
         </div>
         <RewardsStyles />
       </main>
@@ -389,23 +539,29 @@ export default function Rewards() {
 
   return (
     <main className="rewards-page">
-      <div className="rewards-background-glow" />
+      <div className="rewards-background-glow glow-one" />
+      <div className="rewards-background-glow glow-two" />
+      <div className="rewards-background-grain" />
 
       <div className="rewards-container">
         <header className="rewards-header">
           <div className="rewards-heading">
-            <span className="rewards-eyebrow">THE INFINITE VAULT</span>
+            <span className="rewards-eyebrow">
+              <i /> THE INFINITE VAULT
+            </span>
             <h1>
               YOUR <span>REWARDS</span>
             </h1>
             <p>
-              Every achievement leaves a mark. Collect your rewards and
-              build your identity.
+              Your achievements. Your identity. Your legacy.
+              <br />
+              Every reward tells a story about your journey.
             </p>
           </div>
 
           <div className="rewards-header-count">
-            <span>YOUR COLLECTION</span>
+            <div className="collection-icon">♛</div>
+            <span className="count-label">YOUR COLLECTION</span>
             <strong>
               {unlockedCount}
               <small> / {rewards.length}</small>
@@ -422,32 +578,75 @@ export default function Rewards() {
                 }}
               />
             </div>
-            <span className="rewards-progress-caption">REWARDS UNLOCKED</span>
+            <span className="rewards-progress-caption">
+              {rewards.length
+                ? Math.round((unlockedCount / rewards.length) * 100)
+                : 0}
+              % OF THE VAULT COLLECTED
+            </span>
           </div>
         </header>
 
         {message && (
           <div className="rewards-message" role="status">
+            <span>✦</span>
             {message}
           </div>
         )}
 
         {!userId ? (
           <section className="rewards-signin">
-            <div className="signin-symbol">✦</div>
-            <h2>Your vault is waiting.</h2>
-            <p>Sign in to view your collection and equip your rewards.</p>
-            <Link to="/login">SIGN IN</Link>
+            <div className="signin-symbol">♛</div>
+            <span className="rewards-eyebrow">YOUR COLLECTION AWAITS</span>
+            <h2>Enter the Vault.</h2>
+            <p>Sign in to discover your rewards and customise your identity.</p>
+            <Link to="/login">SIGN IN TO CONTINUE</Link>
           </section>
         ) : (
           <>
+            <section className="collection-overview">
+              <div className="overview-item">
+                <span className="overview-icon">✦</span>
+                <div>
+                  <strong>{unlockedCount}</strong>
+                  <small>UNLOCKED</small>
+                </div>
+              </div>
+              <div className="overview-divider" />
+              <div className="overview-item">
+                <span className="overview-icon">⚜</span>
+                <div>
+                  <strong>{titleCount}</strong>
+                  <small>TITLES</small>
+                </div>
+              </div>
+              <div className="overview-divider" />
+              <div className="overview-item">
+                <span className="overview-icon">◈</span>
+                <div>
+                  <strong>{frameCount}</strong>
+                  <small>AVATAR FRAMES</small>
+                </div>
+              </div>
+              <div className="overview-divider" />
+              <div className="overview-item">
+                <span className="overview-icon">♕</span>
+                <div>
+                  <strong>{rewards.length - unlockedCount}</strong>
+                  <small>TO DISCOVER</small>
+                </div>
+              </div>
+            </section>
+
             <section className="rewards-profile-preview">
               <div className="preview-heading">
                 <div>
-                  <span className="rewards-eyebrow">YOUR IDENTITY</span>
+                  <span className="rewards-eyebrow">YOUR PERSONAL IDENTITY</span>
                   <h2>PROFILE PREVIEW</h2>
                 </div>
-                <span className="preview-live">LIVE PREVIEW</span>
+                <span className="preview-live">
+                  <i /> LIVE PREVIEW
+                </span>
               </div>
 
               <div className="preview-content">
@@ -455,17 +654,25 @@ export default function Rewards() {
                   className={[
                     "preview-avatar-frame",
                     equippedFrame
-                      ? `reward-${rewardClass(equippedFrame.slug)}`
+                      ? `frame-${rewardClass(equippedFrame.slug)}`
                       : "frame-default",
                     equippedFrame
                       ? `rarity-${equippedFrame.rarity.toLowerCase()}`
                       : "",
                   ].join(" ")}
                 >
+                  <div className="preview-frame-decoration">
+                    <span>✦</span>
+                    <span>✧</span>
+                    <span>✦</span>
+                    <span>✧</span>
+                  </div>
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt={displayName} />
                   ) : (
-                    <span>{getInitials(displayName) || "V"}</span>
+                    <span className="preview-initials">
+                      {getInitials(displayName) || "V"}
+                    </span>
                   )}
                 </div>
 
@@ -474,38 +681,51 @@ export default function Rewards() {
                   <span className="preview-username">
                     @{profile?.username || "vault-member"}
                   </span>
+
                   <div className="preview-equipped">
                     {equippedTitle ? (
-                      <span className="preview-title">
-                        ✦ {equippedTitle.name}
+                      <span
+                        className={`preview-title title-${rewardClass(
+                          equippedTitle.slug
+                        )}`}
+                      >
+                        <span>✦</span>
+                        {equippedTitle.name}
+                        <span>✦</span>
                       </span>
                     ) : (
                       <span className="preview-empty">
-                        No title equipped
+                        NO TITLE EQUIPPED
                       </span>
                     )}
+
                     {equippedFrame && (
                       <span className="preview-frame-name">
-                        {equippedFrame.name}
+                        ◈ {equippedFrame.name}
                       </span>
                     )}
                   </div>
                 </div>
 
                 <Link to="/profile" className="preview-profile-link">
-                  VIEW PROFILE
+                  VIEW MY PROFILE <span>↗</span>
                 </Link>
+              </div>
+
+              <div className="preview-bottom-line">
+                <span>YOUR IDENTITY IS YOUR LEGACY</span>
+                <span>THE INFINITE VAULT</span>
               </div>
             </section>
 
             <section className="rewards-controls">
               <div className="filter-group">
-                <span>REWARD TYPE</span>
+                <span className="filter-label">REWARD CATEGORY</span>
                 <div className="filter-buttons">
                   {[
                     ["all", "All rewards"],
-                    ["title", "Titles"],
-                    ["avatar_frame", "Avatar frames"],
+                    ["title", "✧ Titles"],
+                    ["avatar_frame", "◈ Avatar frames"],
                   ].map(([value, label]) => (
                     <button
                       key={value}
@@ -521,8 +741,8 @@ export default function Rewards() {
                 </div>
               </div>
 
-              <div className="filter-group">
-                <span>RARITY</span>
+              <div className="filter-group rarity-filter">
+                <span className="filter-label">RARITY</span>
                 <select
                   value={rarity}
                   onChange={(event) =>
@@ -530,10 +750,10 @@ export default function Rewards() {
                   }
                 >
                   <option value="all">All rarities</option>
-                  <option value="Common">Common</option>
-                  <option value="Rare">Rare</option>
-                  <option value="Epic">Epic</option>
-                  <option value="Legendary">Legendary</option>
+                  <option value="Common">◇ Common</option>
+                  <option value="Rare">✧ Rare</option>
+                  <option value="Epic">◆ Epic</option>
+                  <option value="Legendary">✦ Legendary</option>
                 </select>
               </div>
             </section>
@@ -543,13 +763,17 @@ export default function Rewards() {
                 <div className="reward-section-heading">
                   <div>
                     <span className="rewards-eyebrow">YOUR ACHIEVEMENTS</span>
-                    <h2>MY TITLES</h2>
-                    <p>Titles that represent your journey.</p>
+                    <h2>
+                      <span className="section-heading-icon">⚜</span>
+                      MY TITLES
+                    </h2>
+                    <p>
+                      Names that represent your progress through the Vault.
+                    </p>
                   </div>
                   <span className="section-count">
                     {titleRewards.filter((item) => unlockedIds.has(item.id)).length}
-                    {" / "}
-                    {titleRewards.length}
+                    <small> / {titleRewards.length} COLLECTED</small>
                   </span>
                 </div>
 
@@ -568,7 +792,9 @@ export default function Rewards() {
                   </div>
                 ) : (
                   <div className="rewards-empty">
-                    No titles found for this filter.
+                    <span>⚜</span>
+                    <strong>No titles found</strong>
+                    <p>Try changing your filters.</p>
                   </div>
                 )}
               </section>
@@ -579,13 +805,17 @@ export default function Rewards() {
                 <div className="reward-section-heading">
                   <div>
                     <span className="rewards-eyebrow">YOUR APPEARANCE</span>
-                    <h2>AVATAR FRAMES</h2>
-                    <p>Give your profile a distinctive look.</p>
+                    <h2>
+                      <span className="section-heading-icon">◈</span>
+                      AVATAR FRAMES
+                    </h2>
+                    <p>
+                      Distinctive frames to make your profile stand out.
+                    </p>
                   </div>
                   <span className="section-count">
                     {frameRewards.filter((item) => unlockedIds.has(item.id)).length}
-                    {" / "}
-                    {frameRewards.length}
+                    <small> / {frameRewards.length} COLLECTED</small>
                   </span>
                 </div>
 
@@ -606,7 +836,9 @@ export default function Rewards() {
                   </div>
                 ) : (
                   <div className="rewards-empty">
-                    No avatar frames found for this filter.
+                    <span>◈</span>
+                    <strong>No avatar frames found</strong>
+                    <p>Try changing your filters.</p>
                   </div>
                 )}
               </section>
@@ -615,7 +847,10 @@ export default function Rewards() {
         )}
 
         <footer className="rewards-footer">
-          <span>THE INFINITE VAULT</span>
+          <div>
+            <span className="footer-symbol">✦</span>
+            <strong>THE INFINITE VAULT</strong>
+          </div>
           <span>YOUR JOURNEY. YOUR LEGACY.</span>
         </footer>
       </div>
@@ -636,24 +871,48 @@ function RewardsStyles() {
         min-height: 100vh;
         position: relative;
         overflow: hidden;
-        padding: 64px 28px 40px;
+        padding: 64px 28px 42px;
         background:
-          radial-gradient(ellipse at 50% 0%, rgba(118,82,168,.13), transparent 38%),
-          var(--vault-bg);
+          radial-gradient(ellipse at 50% 0%, rgba(118,82,168,.14), transparent 40%),
+          radial-gradient(ellipse at 10% 60%, rgba(30,90,100,.07), transparent 35%),
+          #090810;
         color: #f3eee6;
+      }
+
+      .rewards-page * {
+        box-sizing: border-box;
       }
 
       .rewards-background-glow {
         position: absolute;
         width: 650px;
         height: 650px;
-        top: 100px;
-        left: 50%;
-        transform: translateX(-50%);
         border-radius: 50%;
-        background: rgba(198,165,104,.035);
-        filter: blur(100px);
+        filter: blur(110px);
         pointer-events: none;
+        opacity: .5;
+      }
+
+      .glow-one {
+        top: 100px;
+        left: -350px;
+        background: rgba(118,82,168,.12);
+      }
+
+      .glow-two {
+        top: 700px;
+        right: -400px;
+        background: rgba(36,120,112,.09);
+      }
+
+      .rewards-background-grain {
+        position: absolute;
+        inset: 0;
+        opacity: .12;
+        pointer-events: none;
+        background-image: radial-gradient(rgba(255,255,255,.25) .6px, transparent .6px);
+        background-size: 7px 7px;
+        mask-image: linear-gradient(to bottom, black, transparent 75%);
       }
 
       .rewards-container {
@@ -673,41 +932,77 @@ function RewardsStyles() {
       }
 
       .rewards-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
         color: var(--vault-gold);
         font-size: 10px;
         letter-spacing: 3px;
         font-weight: 800;
       }
 
+      .rewards-eyebrow i,
+      .preview-live i {
+        width: 6px;
+        height: 6px;
+        display: inline-block;
+        border-radius: 50%;
+        background: #d7b875;
+        box-shadow: 0 0 10px #d7b875;
+      }
+
       .rewards-heading h1 {
-        font-size: clamp(36px, 6vw, 64px);
+        font-size: clamp(36px, 6vw, 66px);
         line-height: 1;
         letter-spacing: 3px;
-        margin: 17px 0;
+        margin: 19px 0;
         font-weight: 900;
       }
 
       .rewards-heading h1 span {
         color: var(--vault-gold);
+        text-shadow: 0 0 25px rgba(198,165,104,.18);
       }
 
       .rewards-heading p,
       .reward-section-heading p {
         color: #99929e;
-        font-size: 14px;
-        line-height: 1.7;
+        font-size: 13px;
+        line-height: 1.8;
       }
 
       .rewards-header-count {
-        width: 230px;
+        width: 245px;
         flex-shrink: 0;
-        padding: 20px;
-        background: linear-gradient(145deg, #17121d, #0d0b12);
-        border: 1px solid rgba(198,165,104,.24);
+        position: relative;
+        padding: 21px;
+        overflow: hidden;
+        background: linear-gradient(145deg, #1a1420, #0d0b12);
+        border: 1px solid rgba(198,165,104,.28);
         border-radius: 12px;
+        box-shadow: 0 15px 50px rgba(0,0,0,.2);
       }
 
-      .rewards-header-count > span:first-child,
+      .rewards-header-count::after {
+        content: "";
+        position: absolute;
+        width: 140px;
+        height: 140px;
+        right: -65px;
+        top: -75px;
+        border-radius: 50%;
+        border: 1px solid rgba(232,213,165,.16);
+        box-shadow: 0 0 35px rgba(232,213,165,.08);
+      }
+
+      .collection-icon {
+        color: var(--vault-light-gold);
+        font-size: 22px;
+        margin-bottom: 9px;
+        text-shadow: 0 0 15px rgba(232,213,165,.5);
+      }
+
+      .count-label,
       .rewards-progress-caption {
         color: #a69aa8;
         font-size: 9px;
@@ -718,7 +1013,7 @@ function RewardsStyles() {
       .rewards-header-count strong {
         display: block;
         margin: 8px 0 14px;
-        font-size: 34px;
+        font-size: 36px;
         color: var(--vault-light-gold);
       }
 
@@ -728,7 +1023,7 @@ function RewardsStyles() {
       }
 
       .rewards-progress-track {
-        height: 4px;
+        height: 5px;
         background: #28212d;
         border-radius: 10px;
         overflow: hidden;
@@ -737,12 +1032,15 @@ function RewardsStyles() {
 
       .rewards-progress-fill {
         height: 100%;
-        background: linear-gradient(90deg, #8e6a3b, #f1d99e);
-        box-shadow: 0 0 12px rgba(232,213,165,.5);
-        transition: width .6s ease;
+        background: linear-gradient(90deg, #7652a8, #c6a568, #f1d99e);
+        box-shadow: 0 0 14px rgba(232,213,165,.5);
+        transition: width .7s ease;
       }
 
       .rewards-message {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         margin-top: 20px;
         padding: 13px 16px;
         border: 1px solid rgba(198,165,104,.3);
@@ -752,12 +1050,63 @@ function RewardsStyles() {
         font-size: 13px;
       }
 
+      .rewards-message span {
+        font-size: 17px;
+      }
+
+      .collection-overview {
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        gap: 15px;
+        margin: 25px 0;
+        padding: 18px 22px;
+        border: 1px solid rgba(198,165,104,.13);
+        border-radius: 11px;
+        background: linear-gradient(110deg, rgba(20,16,27,.95), rgba(13,11,18,.95));
+      }
+
+      .overview-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .overview-icon {
+        color: var(--vault-gold);
+        font-size: 23px;
+        text-shadow: 0 0 15px rgba(198,165,104,.3);
+      }
+
+      .overview-item strong {
+        display: block;
+        font-size: 19px;
+        color: #eee2c7;
+      }
+
+      .overview-item small {
+        display: block;
+        margin-top: 3px;
+        color: #817987;
+        font-size: 8px;
+        letter-spacing: 1.5px;
+        font-weight: 800;
+      }
+
+      .overview-divider {
+        width: 1px;
+        height: 32px;
+        background: rgba(198,165,104,.16);
+      }
+
       .rewards-profile-preview {
-        margin-top: 30px;
+        margin-top: 25px;
         padding: 24px;
         border-radius: 14px;
-        border: 1px solid rgba(198,165,104,.2);
-        background: linear-gradient(120deg, rgba(24,19,29,.97), rgba(13,11,17,.97));
+        border: 1px solid rgba(198,165,104,.22);
+        background:
+          radial-gradient(ellipse at 5% 50%, rgba(118,82,168,.09), transparent 45%),
+          linear-gradient(120deg, rgba(24,19,29,.97), rgba(13,11,17,.97));
         box-shadow: 0 15px 50px rgba(0,0,0,.2);
       }
 
@@ -777,34 +1126,55 @@ function RewardsStyles() {
       }
 
       .preview-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         color: #8bc69c;
         font-size: 9px;
         letter-spacing: 2px;
         font-weight: 800;
       }
 
+      .preview-live i {
+        background: #8bc69c;
+        box-shadow: 0 0 10px #8bc69c;
+        animation: live-pulse 1.8s infinite;
+      }
+
       .preview-content {
         display: flex;
         align-items: center;
-        gap: 20px;
-        margin-top: 25px;
+        gap: 21px;
+        margin-top: 27px;
       }
 
       .preview-avatar-frame {
-        width: 76px;
-        height: 76px;
+        width: 92px;
+        height: 92px;
         flex-shrink: 0;
         display: grid;
         place-items: center;
         border-radius: 50%;
-        padding: 4px;
-        background: linear-gradient(135deg, #d5b879, #72502d, #f2dda5);
-        box-shadow: 0 0 20px rgba(198,165,104,.25);
+        padding: 6px;
         position: relative;
+        isolation: isolate;
+        background: conic-gradient(from 0deg, #d5b879, #72502d, #f2dda5, #80602f, #d5b879);
+        box-shadow: 0 0 20px rgba(198,165,104,.3);
+        animation: preview-frame-glow 4s ease-in-out infinite;
+      }
+
+      .preview-avatar-frame::before {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 1px solid rgba(232,213,165,.45);
+        z-index: -1;
+        animation: preview-ring 12s linear infinite;
       }
 
       .preview-avatar-frame img,
-      .preview-avatar-frame > span {
+      .preview-avatar-frame .preview-initials {
         width: 100%;
         height: 100%;
         border-radius: 50%;
@@ -813,14 +1183,52 @@ function RewardsStyles() {
         place-items: center;
         background: #17121d;
         color: #e8d5a5;
-        font-size: 22px;
+        font-size: 25px;
         font-weight: 800;
+        border: 2px solid rgba(255,255,255,.17);
       }
 
       .preview-avatar-frame.frame-default {
-        background: #39313e;
-        box-shadow: none;
+        background: linear-gradient(135deg, #49404e, #211b29, #6d5a75);
+        box-shadow: 0 0 18px rgba(118,82,168,.18);
+        animation: none;
       }
+
+      .preview-avatar-frame.frame-obsidian-crest {
+        background: conic-gradient(from 0deg, #e0e5ed, #343a48, #aeb8c9, #171b25, #e0e5ed);
+        box-shadow: 0 0 25px rgba(160,180,210,.35);
+      }
+
+      .preview-avatar-frame.frame-eternal-vault {
+        background: conic-gradient(from 0deg, #fff1bd, #8b632c, #f8e7ae, #7652a8, #fff1bd);
+        box-shadow: 0 0 30px rgba(232,194,108,.5);
+      }
+
+      .preview-avatar-frame.frame-royal-insignia {
+        background: conic-gradient(from 0deg, #f5d6ff, #7045a9, #e4caff, #4d2c75, #f5d6ff);
+        box-shadow: 0 0 27px rgba(166,117,225,.42);
+      }
+
+      .preview-avatar-frame.frame-gilded-entry {
+        background: conic-gradient(from 0deg, #fff0b6, #a77a35, #f8d98b, #63451f, #fff0b6);
+      }
+
+      .preview-frame-decoration {
+        position: absolute;
+        inset: -12px;
+        pointer-events: none;
+        color: #f3d994;
+        font-size: 11px;
+      }
+
+      .preview-frame-decoration span {
+        position: absolute;
+      }
+
+      .preview-frame-decoration span:nth-child(1) { top: 0; left: 40%; }
+      .preview-frame-decoration span:nth-child(2) { right: 0; top: 40%; }
+      .preview-frame-decoration span:nth-child(3) { bottom: 0; left: 40%; }
+      .preview-frame-decoration span:nth-child(4) { left: 0; top: 40%; }
 
       .preview-identity {
         min-width: 0;
@@ -829,7 +1237,7 @@ function RewardsStyles() {
 
       .preview-identity h3 {
         margin: 0 0 4px;
-        font-size: 18px;
+        font-size: 19px;
       }
 
       .preview-username {
@@ -841,26 +1249,47 @@ function RewardsStyles() {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 10px;
+        margin-top: 11px;
       }
 
       .preview-title,
       .preview-frame-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
         font-size: 10px;
-        letter-spacing: .5px;
+        letter-spacing: .7px;
         color: var(--vault-light-gold);
         background: rgba(198,165,104,.1);
-        border: 1px solid rgba(198,165,104,.2);
+        border: 1px solid rgba(198,165,104,.27);
         border-radius: 30px;
-        padding: 5px 9px;
+        padding: 6px 10px;
+      }
+
+      .preview-title {
+        animation: title-glimmer 4s ease-in-out infinite;
+      }
+
+      .preview-title span {
+        color: #f4d99b;
+      }
+
+      .preview-frame-name {
+        color: #c4b4df;
+        background: rgba(118,82,168,.1);
+        border-color: rgba(118,82,168,.3);
       }
 
       .preview-empty {
         color: #716b77;
-        font-size: 11px;
+        font-size: 10px;
+        letter-spacing: 1px;
       }
 
       .preview-profile-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
         color: var(--vault-gold);
         border: 1px solid rgba(198,165,104,.35);
         padding: 11px 15px;
@@ -875,6 +1304,19 @@ function RewardsStyles() {
       .preview-profile-link:hover {
         background: rgba(198,165,104,.1);
         border-color: var(--vault-gold);
+        box-shadow: 0 0 18px rgba(198,165,104,.1);
+      }
+
+      .preview-bottom-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 22px;
+        padding-top: 13px;
+        border-top: 1px solid rgba(198,165,104,.12);
+        color: #625a68;
+        font-size: 8px;
+        letter-spacing: 1.7px;
       }
 
       .rewards-controls {
@@ -885,7 +1327,7 @@ function RewardsStyles() {
         margin: 38px 0;
       }
 
-      .filter-group > span {
+      .filter-label {
         display: block;
         color: #817987;
         font-size: 9px;
@@ -917,30 +1359,51 @@ function RewardsStyles() {
         color: var(--vault-light-gold);
         border-color: rgba(198,165,104,.65);
         background: rgba(198,165,104,.09);
+        box-shadow: 0 0 14px rgba(198,165,104,.07);
       }
 
       .filter-group select {
-        min-width: 145px;
+        min-width: 155px;
       }
 
       .reward-section {
-        margin: 48px 0;
+        margin: 50px 0;
       }
 
       .reward-section-heading {
-        margin-bottom: 22px;
+        margin-bottom: 23px;
+      }
+
+      .reward-section-heading h2 {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 21px;
+      }
+
+      .section-heading-icon {
+        color: var(--vault-gold);
+        font-size: 24px;
+        text-shadow: 0 0 15px rgba(198,165,104,.3);
       }
 
       .section-count {
         color: var(--vault-gold);
-        font-size: 12px;
-        letter-spacing: 2px;
+        font-size: 14px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
+
+      .section-count small {
+        color: #77717d;
+        font-size: 8px;
+        letter-spacing: 1.3px;
       }
 
       .rewards-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
+        gap: 19px;
       }
 
       .reward-card {
@@ -950,13 +1413,28 @@ function RewardsStyles() {
         border-radius: 12px;
         border: 1px solid rgba(164,145,120,.16);
         background: linear-gradient(155deg, #17121c, #0e0c13 75%);
-        transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+      }
+
+      .reward-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 12%;
+        right: 12%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(232,213,165,.35), transparent);
       }
 
       .reward-card:hover {
-        transform: translateY(-5px);
+        transform: translateY(-6px);
         border-color: rgba(198,165,104,.5);
-        box-shadow: 0 15px 35px rgba(0,0,0,.3);
+        box-shadow: 0 18px 40px rgba(0,0,0,.35);
+      }
+
+      .reward-card.is-equipped {
+        border-color: rgba(198,165,104,.6);
+        box-shadow: 0 0 25px rgba(198,165,104,.08);
       }
 
       .reward-card-top {
@@ -971,13 +1449,13 @@ function RewardsStyles() {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 1px;
+        font-size: 9px;
+        font-weight: 900;
+        letter-spacing: 1.4px;
       }
 
-      .reward-rarity-symbol {
-        font-size: 14px;
+      .rarity-icon {
+        font-size: 15px;
       }
 
       .rarity-text-common { color: #b6a99a; }
@@ -992,176 +1470,639 @@ function RewardsStyles() {
         font-weight: 800;
       }
 
-      .reward-visual {
-        height: 175px;
+      /* Artwork shared */
+
+      .frame-artwork,
+      .title-artwork {
+        height: 190px;
         position: relative;
         display: grid;
         place-items: center;
-        margin: 12px 12px 0;
+        margin: 13px 12px 0;
         overflow: hidden;
+        isolation: isolate;
         border-radius: 9px;
         background:
           radial-gradient(ellipse at center, rgba(198,165,104,.13), transparent 65%),
           #100d15;
       }
 
-      .reward-visual-inner {
-        position: relative;
-        z-index: 2;
+      .art-backdrop-grid {
+        position: absolute;
+        inset: 0;
+        opacity: .24;
+        background-image:
+          linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+        background-size: 23px 23px;
+        mask-image: radial-gradient(ellipse, black, transparent 75%);
       }
 
-      .reward-visual-orbit {
+      .art-glow {
+        position: absolute;
+        width: 190px;
+        height: 190px;
+        border-radius: 50%;
+        background: rgba(198,165,104,.12);
+        filter: blur(45px);
+        animation: art-breathe 4s ease-in-out infinite;
+      }
+
+      .art-rays {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        animation: art-rotate 35s linear infinite;
+      }
+
+      .art-rays i {
+        position: absolute;
+        width: 1px;
+        height: 190px;
+        background: linear-gradient(to bottom, transparent, rgba(232,213,165,.24), transparent);
+      }
+
+      .art-rays i:nth-child(2) { transform: rotate(45deg); }
+      .art-rays i:nth-child(3) { transform: rotate(90deg); }
+      .art-rays i:nth-child(4) { transform: rotate(135deg); }
+      .art-rays i:nth-child(5) { transform: rotate(22.5deg); opacity: .5; }
+      .art-rays i:nth-child(6) { transform: rotate(67.5deg); opacity: .5; }
+      .art-rays i:nth-child(7) { transform: rotate(112.5deg); opacity: .5; }
+      .art-rays i:nth-child(8) { transform: rotate(157.5deg); opacity: .5; }
+
+      .art-orbit {
         position: absolute;
         width: 150px;
         height: 150px;
+        border: 1px solid rgba(198,165,104,.22);
         border-radius: 50%;
-        border: 1px solid rgba(198,165,104,.2);
-        box-shadow: 0 0 30px rgba(198,165,104,.08);
-        animation: reward-orbit 12s linear infinite;
-      }
-
-      .reward-visual-shine {
-        position: absolute;
-        inset: -50%;
-        background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.13) 50%, transparent 58%);
-        transform: translateX(-80%);
-        animation: reward-shine 6s ease-in-out infinite;
         pointer-events: none;
       }
 
-      .reward-avatar-demo {
-        width: 92px;
-        height: 92px;
-        padding: 5px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #e8d5a5, #80602f, #f7e9bc);
-        box-shadow: 0 0 28px rgba(198,165,104,.35);
-        position: relative;
+      .art-orbit-one {
+        animation: art-rotate 14s linear infinite;
       }
 
-      .reward-avatar-demo-face {
+      .art-orbit-two {
+        width: 174px;
+        height: 90px;
+        border-color: rgba(198,165,104,.16);
+        transform: rotate(-35deg);
+        animation: art-rotate-reverse 19s linear infinite;
+      }
+
+      .art-frame {
+        position: relative;
+        z-index: 2;
+        width: 112px;
+        height: 112px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        padding: 5px;
+        background: conic-gradient(from 0deg, #f5e4ad, #89652f, #fff1bd, #a77a35, #f5e4ad);
+        box-shadow: 0 0 24px rgba(198,165,104,.32), inset 0 0 8px rgba(255,255,255,.35);
+        animation: frame-float 4s ease-in-out infinite;
+      }
+
+      .art-frame::before {
+        content: "";
+        position: absolute;
+        inset: -8px;
+        border: 1px solid rgba(232,213,165,.5);
+        border-radius: 50%;
+        border-style: dashed;
+        animation: art-rotate 22s linear infinite;
+      }
+
+      .art-frame-outer {
+        width: 100%;
+        height: 100%;
+        padding: 4px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, rgba(255,255,255,.7), rgba(0,0,0,.55));
+      }
+
+      .art-frame-middle {
+        width: 100%;
+        height: 100%;
+        padding: 4px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #d9c18c, #5c4428, #f4e3b1);
+      }
+
+      .art-frame-inner {
+        width: 100%;
+        height: 100%;
+        padding: 4px;
+        border-radius: 50%;
+        background: #0c0a10;
+      }
+
+      .art-avatar-placeholder {
         width: 100%;
         height: 100%;
         display: grid;
         place-items: center;
         border-radius: 50%;
-        background: radial-gradient(circle at 35% 25%, #45394a, #17121e 65%);
-        border: 2px solid rgba(255,255,255,.12);
-      }
-
-      .reward-avatar-demo-face span {
-        font-size: 29px;
-        color: #e8d5a5;
-        font-weight: 900;
-      }
-
-      .reward-title-demo {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 15px 17px;
-        color: #e8d5a5;
-        font-size: 13px;
-        font-weight: 900;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        border: 1px solid rgba(198,165,104,.35);
-        border-radius: 6px;
-        background: rgba(198,165,104,.07);
-        box-shadow: 0 0 25px rgba(198,165,104,.12);
-      }
-
-      .reward-title-star {
-        color: #f2dca6;
-      }
-
-      .rarity-common .reward-visual-orbit {
-        border-color: rgba(190,170,145,.2);
-      }
-
-      .rarity-rare .reward-visual-orbit {
-        border-color: rgba(110,174,230,.45);
-        box-shadow: 0 0 25px rgba(110,174,230,.16);
-      }
-
-      .rarity-rare .reward-avatar-demo {
-        background: linear-gradient(135deg, #d5f0ff, #4d86c3, #a4d5fa);
-        box-shadow: 0 0 28px rgba(110,174,230,.4);
-      }
-
-      .rarity-epic .reward-visual-orbit {
-        border-color: rgba(166,117,225,.55);
-        box-shadow: 0 0 35px rgba(166,117,225,.2);
-      }
-
-      .rarity-epic .reward-avatar-demo {
-        background: linear-gradient(135deg, #e4caff, #7045a9, #b68ce8);
-        box-shadow: 0 0 30px rgba(166,117,225,.45);
-      }
-
-      .rarity-epic .reward-visual {
         background:
-          radial-gradient(ellipse at center, rgba(118,82,168,.24), transparent 68%),
-          #100d15;
+          radial-gradient(circle at 30% 20%, rgba(255,255,255,.17), transparent 35%),
+          radial-gradient(circle at center, #3b3042, #17121e 72%);
+        border: 1px solid rgba(255,255,255,.16);
       }
 
-      .rarity-legendary .reward-visual-orbit {
-        width: 160px;
-        height: 160px;
-        border: 1px solid rgba(241,210,137,.7);
-        box-shadow: 0 0 25px rgba(241,210,137,.25), inset 0 0 25px rgba(241,210,137,.1);
-        animation-duration: 7s;
+      .art-avatar-placeholder span {
+        color: #f0d99f;
+        font-size: 37px;
+        text-shadow: 0 0 20px rgba(240,217,159,.6);
       }
 
-      .rarity-legendary .reward-avatar-demo {
-        background: conic-gradient(from 0deg, #fff1bd, #8b632c, #f8e7ae, #9d7137, #fff1bd);
-        box-shadow: 0 0 38px rgba(232,194,108,.55);
-        animation: legendary-glow 3s ease-in-out infinite;
-      }
-
-      .rarity-legendary .reward-visual {
-        background:
-          radial-gradient(ellipse at center, rgba(198,165,104,.25), transparent 65%),
-          #100d15;
-      }
-
-      .rarity-legendary .reward-title-demo {
-        border-color: rgba(241,210,137,.65);
-        box-shadow: 0 0 25px rgba(241,210,137,.24);
-        animation: legendary-glow 3s ease-in-out infinite;
-      }
-
-      .reward-particle {
+      .art-corner {
         position: absolute;
         z-index: 3;
-        color: #f4d99b;
-        animation: reward-particle 4s ease-in-out infinite;
+        color: #f5dfa4;
+        font-size: 14px;
+        text-shadow: 0 0 12px currentColor;
       }
 
-      .particle-one { top: 25px; left: 23%; }
-      .particle-two { bottom: 30px; right: 22%; animation-delay: 1s; }
-      .particle-three { top: 35px; right: 25%; animation-delay: 2s; }
+      .corner-top-left { top: -5px; left: 26px; }
+      .corner-top-right { top: -5px; right: 26px; }
+      .corner-bottom-left { bottom: -5px; left: 26px; }
+      .corner-bottom-right { bottom: -5px; right: 26px; }
 
-      .reward-lock-overlay {
+      .art-decoration {
         position: absolute;
-        inset: 0;
-        z-index: 4;
+        z-index: 3;
+        color: #f2dca6;
+        text-shadow: 0 0 12px currentColor;
+        animation: decoration-float 3s ease-in-out infinite;
+      }
+
+      .art-decoration-one { top: 24px; left: 20%; }
+      .art-decoration-two { bottom: 25px; right: 20%; animation-delay: .6s; }
+      .art-decoration-three { top: 42px; right: 28%; animation-delay: 1s; }
+      .art-decoration-four { bottom: 34px; left: 27%; animation-delay: 1.5s; }
+
+      /* Title artwork */
+
+      .title-artwork {
+        align-content: center;
+        gap: 10px;
+        background:
+          radial-gradient(ellipse at center, rgba(198,165,104,.17), transparent 65%),
+          #100d15;
+      }
+
+      .title-art-emblem {
+        position: relative;
+        z-index: 2;
         display: grid;
         place-items: center;
-        color: rgba(255,255,255,.75);
-        font-size: 26px;
-        font-weight: 900;
-        background: rgba(5,4,8,.53);
-        backdrop-filter: blur(2px);
       }
 
-      .visual-locked .reward-visual-inner {
+      .title-emblem-ring {
+        width: 65px;
+        height: 65px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 1px solid rgba(232,213,165,.6);
+        outline: 1px solid rgba(232,213,165,.2);
+        outline-offset: 5px;
+        color: #f1d99e;
+        font-size: 28px;
+        background: radial-gradient(circle, rgba(198,165,104,.22), rgba(15,12,19,.8));
+        box-shadow: 0 0 25px rgba(198,165,104,.2), inset 0 0 20px rgba(198,165,104,.12);
+        animation: emblem-pulse 3s ease-in-out infinite;
+      }
+
+      .title-art-name {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        max-width: 90%;
+      }
+
+      .title-art-name strong {
+        color: #f1dfb7;
+        font-size: 12px;
+        letter-spacing: 1.7px;
+        text-transform: uppercase;
+        text-align: center;
+      }
+
+      .title-art-line {
+        width: 25px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #c6a568);
+      }
+
+      .title-art-line:last-child {
+        transform: rotate(180deg);
+      }
+
+      .title-art-subtitle {
+        position: relative;
+        z-index: 2;
+        color: #99866a;
+        font-size: 8px;
+        letter-spacing: 3px;
+      }
+
+      .title-art-stars span {
+        position: absolute;
+        z-index: 2;
+        color: #f3dda7;
+        animation: decoration-float 3s ease-in-out infinite;
+      }
+
+      .title-art-stars span:nth-child(1) { top: 23px; left: 18%; }
+      .title-art-stars span:nth-child(2) { top: 50px; right: 20%; animation-delay: .5s; }
+      .title-art-stars span:nth-child(3) { bottom: 30px; left: 23%; animation-delay: 1s; }
+      .title-art-stars span:nth-child(4) { top: 30px; right: 33%; }
+      .title-art-stars span:nth-child(5) { bottom: 27px; right: 25%; animation-delay: 1.2s; }
+      .title-art-stars span:nth-child(6) { top: 65px; left: 30%; animation-delay: .8s; }
+
+      .title-art-shine {
+        position: absolute;
+        inset: -50%;
+        background: linear-gradient(115deg, transparent 43%, rgba(255,255,255,.12) 50%, transparent 57%);
+        transform: translateX(-80%);
+        animation: artwork-shine 6s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      /* Common */
+
+      .art-common .art-frame {
+        background: conic-gradient(from 0deg, #e5d5b4, #87765e, #f4e6c9, #8d795c, #e5d5b4);
+        box-shadow: 0 0 20px rgba(190,170,145,.2);
+      }
+
+      .art-common .art-glow {
+        background: rgba(190,170,145,.1);
+      }
+
+      .art-common .title-emblem-ring {
+        border-color: rgba(210,190,155,.6);
+        color: #d8c49c;
+      }
+
+      /* Rare - icy blue */
+
+      .art-rare {
+        background:
+          radial-gradient(ellipse at center, rgba(80,160,220,.2), transparent 68%),
+          #0b111b;
+      }
+
+      .art-rare .art-glow {
+        background: rgba(75,160,230,.2);
+      }
+
+      .art-rare .art-orbit {
+        border-color: rgba(110,190,245,.4);
+        box-shadow: 0 0 18px rgba(110,190,245,.12);
+      }
+
+      .art-rare .art-frame {
+        background: conic-gradient(from 0deg, #e7f8ff, #4d86c3, #c8efff, #4876a6, #e7f8ff);
+        box-shadow: 0 0 30px rgba(110,174,230,.4);
+      }
+
+      .art-rare .art-frame-middle {
+        background: linear-gradient(135deg, #d5f0ff, #3f6f9e, #a4d5fa);
+      }
+
+      .art-rare .art-avatar-placeholder {
+        background: radial-gradient(circle at 35% 25%, #304e70, #101722 70%);
+      }
+
+      .art-rare .art-avatar-placeholder span,
+      .art-rare .art-decoration,
+      .art-rare .art-corner,
+      .art-rare .title-art-stars span {
+        color: #c8edff;
+        text-shadow: 0 0 13px #72bce9;
+      }
+
+      .art-rare .title-emblem-ring {
+        color: #c8edff;
+        border-color: rgba(130,200,245,.7);
+        box-shadow: 0 0 25px rgba(90,170,230,.2);
+      }
+
+      .art-rare .title-art-name strong {
+        color: #d8f1ff;
+      }
+
+      .art-rare .title-art-subtitle {
+        color: #80a9c5;
+      }
+
+      /* Epic - amethyst */
+
+      .art-epic {
+        background:
+          radial-gradient(ellipse at center, rgba(118,82,168,.3), transparent 68%),
+          #100b19;
+      }
+
+      .art-epic .art-glow {
+        background: rgba(140,80,210,.22);
+      }
+
+      .art-epic .art-orbit {
+        border-color: rgba(180,130,245,.48);
+        box-shadow: 0 0 25px rgba(166,117,225,.18);
+      }
+
+      .art-epic .art-frame {
+        background: conic-gradient(from 0deg, #efd9ff, #7045a9, #d9b8ff, #4b286f, #efd9ff);
+        box-shadow: 0 0 35px rgba(166,117,225,.48);
+      }
+
+      .art-epic .art-frame-middle {
+        background: linear-gradient(135deg, #e4caff, #7045a9, #b68ce8);
+      }
+
+      .art-epic .art-avatar-placeholder {
+        background: radial-gradient(circle at 35% 25%, #553b76, #17101f 70%);
+      }
+
+      .art-epic .art-avatar-placeholder span,
+      .art-epic .art-decoration,
+      .art-epic .art-corner,
+      .art-epic .title-art-stars span {
+        color: #e1c2ff;
+        text-shadow: 0 0 15px #a875e1;
+      }
+
+      .art-epic .title-emblem-ring {
+        color: #e1c2ff;
+        border-color: rgba(190,145,245,.7);
+        box-shadow: 0 0 30px rgba(166,117,225,.3);
+      }
+
+      .art-epic .title-art-name strong {
+        color: #e7d4ff;
+      }
+
+      .art-epic .title-art-subtitle {
+        color: #a58ac4;
+      }
+
+      .art-epic .art-rays i {
+        background: linear-gradient(to bottom, transparent, rgba(180,130,245,.3), transparent);
+      }
+
+      /* Legendary - celestial gold */
+
+      .art-legendary {
+        background:
+          radial-gradient(ellipse at center, rgba(198,165,104,.3), transparent 65%),
+          #15100d;
+      }
+
+      .art-legendary .art-glow {
+        background: rgba(245,194,90,.25);
+        width: 210px;
+        height: 210px;
+      }
+
+      .art-legendary .art-orbit {
+        width: 165px;
+        height: 165px;
+        border-color: rgba(241,210,137,.7);
+        box-shadow: 0 0 25px rgba(241,210,137,.25), inset 0 0 25px rgba(241,210,137,.1);
+      }
+
+      .art-legendary .art-orbit-two {
+        width: 185px;
+        height: 90px;
+      }
+
+      .art-legendary .art-frame {
+        width: 120px;
+        height: 120px;
+        background: conic-gradient(from 0deg, #fff1bd, #8b632c, #f8e7ae, #9d7137, #fff1bd);
+        box-shadow: 0 0 40px rgba(232,194,108,.58), inset 0 0 12px rgba(255,255,255,.55);
+        animation: legendary-frame 4s ease-in-out infinite;
+      }
+
+      .art-legendary .art-frame-middle {
+        background: linear-gradient(135deg, #fff1bd, #88602c, #f6e2a4);
+      }
+
+      .art-legendary .art-avatar-placeholder {
+        background: radial-gradient(circle at 35% 25%, #6d4e2d, #1b130c 70%);
+      }
+
+      .art-legendary .art-avatar-placeholder span,
+      .art-legendary .art-decoration,
+      .art-legendary .art-corner,
+      .art-legendary .title-art-stars span {
+        color: #fff0b9;
+        text-shadow: 0 0 18px #f4d27c;
+      }
+
+      .art-legendary .title-emblem-ring {
+        width: 72px;
+        height: 72px;
+        color: #fff0b9;
+        border-color: rgba(255,225,155,.85);
+        box-shadow: 0 0 35px rgba(232,194,108,.4), inset 0 0 20px rgba(232,194,108,.2);
+      }
+
+      .art-legendary .title-art-name strong {
+        color: #fff0c5;
+        text-shadow: 0 0 15px rgba(232,194,108,.35);
+      }
+
+      .art-legendary .title-art-subtitle {
+        color: #d2ae6b;
+      }
+
+      .legendary-halo {
+        position: absolute;
+        width: 185px;
+        height: 185px;
+        border: 1px solid rgba(255,224,153,.5);
+        border-radius: 50%;
+        box-shadow: 0 0 35px rgba(255,213,120,.13), inset 0 0 35px rgba(255,213,120,.1);
+        animation: art-rotate 25s linear infinite;
+      }
+
+      .legendary-flare {
+        position: absolute;
+        z-index: 4;
+        color: #fff0b9;
+        text-shadow: 0 0 15px #f4d27c;
+        animation: legendary-flare 3s ease-in-out infinite;
+      }
+
+      .flare-one { top: 22px; left: 23%; }
+      .flare-two { bottom: 25px; right: 22%; animation-delay: .8s; }
+      .flare-three { top: 38px; right: 25%; animation-delay: 1.5s; }
+      .flare-four { bottom: 35px; left: 25%; animation-delay: 2s; }
+
+      /* Obsidian - black and silver */
+
+      .art-obsidian-crest {
+        background:
+          radial-gradient(ellipse at center, rgba(140,155,180,.2), transparent 65%),
+          #090b11;
+      }
+
+      .art-obsidian-crest .art-glow {
+        background: rgba(150,170,200,.2);
+      }
+
+      .art-obsidian-crest .art-frame {
+        background: conic-gradient(from 0deg, #f1f3f7, #3d4655, #c5d0df, #171c26, #f1f3f7);
+        box-shadow: 0 0 32px rgba(160,180,210,.4);
+      }
+
+      .art-obsidian-crest .art-frame-middle {
+        background: linear-gradient(135deg, #dce3ec, #343b48, #9caabd);
+      }
+
+      .art-obsidian-crest .art-avatar-placeholder {
+        background: radial-gradient(circle at 35% 25%, #394454, #090b11 70%);
+      }
+
+      .art-obsidian-crest .art-avatar-placeholder span,
+      .art-obsidian-crest .art-decoration,
+      .art-obsidian-crest .art-corner {
+        color: #e2e8f0;
+        text-shadow: 0 0 14px #b6c4d9;
+      }
+
+      .art-obsidian-crest .art-orbit {
+        border-color: rgba(185,200,220,.4);
+      }
+
+      /* Royal insignia - purple crystal */
+
+      .art-royal-insignia {
+        background:
+          radial-gradient(ellipse at center, rgba(145,80,200,.3), transparent 65%),
+          #100a18;
+      }
+
+      .art-royal-insignia .art-frame {
+        background: conic-gradient(from 0deg, #f7dfff, #7945ae, #e9c5ff, #3e205e, #f7dfff);
+        box-shadow: 0 0 38px rgba(160,90,220,.5);
+      }
+
+      .art-royal-insignia .art-frame-middle {
+        background: linear-gradient(135deg, #efd4ff, #7045a9, #b68ce8);
+      }
+
+      .art-royal-insignia .art-avatar-placeholder {
+        background: radial-gradient(circle at 35% 25%, #593b77, #120b1b 70%);
+      }
+
+      .art-royal-insignia .art-avatar-placeholder span,
+      .art-royal-insignia .art-decoration,
+      .art-royal-insignia .art-corner {
+        color: #f0d6ff;
+        text-shadow: 0 0 16px #b77ae9;
+      }
+
+      /* Gilded entry - antique gold */
+
+      .art-gilded-entry .art-frame {
+        background: conic-gradient(from 0deg, #fff0b6, #a77a35, #f8d98b, #63451f, #fff0b6);
+        box-shadow: 0 0 28px rgba(198,165,104,.42);
+      }
+
+      .art-gilded-entry .art-frame-middle {
+        background: linear-gradient(135deg, #f5df9e, #8d642e, #d7b66b);
+      }
+
+      /* Eternal Vault - cosmic */
+
+      .art-eternal-vault {
+        background:
+          radial-gradient(ellipse at center, rgba(198,165,104,.3), transparent 65%),
+          radial-gradient(ellipse at 80% 20%, rgba(118,82,168,.2), transparent 40%),
+          #0d0b14;
+      }
+
+      .art-eternal-vault .art-frame {
+        background: conic-gradient(from 0deg, #fff1bd, #8b632c, #f8e7ae, #7652a8, #fff1bd);
+        box-shadow: 0 0 45px rgba(232,194,108,.5), 0 0 65px rgba(118,82,168,.2);
+      }
+
+      .art-eternal-vault .art-frame-middle {
+        background: linear-gradient(135deg, #fff1bd, #8b632c, #c6a568);
+      }
+
+      .art-eternal-vault .art-avatar-placeholder {
+        background: radial-gradient(circle at 35% 25%, #604b6f, #100c17 70%);
+      }
+
+      .art-eternal-vault .art-avatar-placeholder span {
+        color: #fff0b9;
+        text-shadow: 0 0 20px #f4d27c;
+      }
+
+      /* Locked rewards */
+
+      .art-locked .art-frame,
+      .art-locked .title-art-emblem,
+      .art-locked .title-art-name,
+      .art-locked .title-art-subtitle {
         filter: grayscale(1);
-        opacity: .4;
+        opacity: .38;
+      }
+
+      .art-lock {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        background: rgba(5,4,8,.42);
+        backdrop-filter: blur(2px);
+        color: rgba(255,255,255,.8);
+      }
+
+      .art-lock span {
+        display: grid;
+        place-items: center;
+        width: 35px;
+        height: 35px;
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 50%;
+        background: rgba(0,0,0,.35);
+        font-size: 18px;
+      }
+
+      .art-lock small {
+        font-size: 7px;
+        letter-spacing: 1.5px;
+        font-weight: 800;
       }
 
       .reward-card-content {
         padding: 18px 17px 17px;
+      }
+
+      .reward-name-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
       }
 
       .reward-card-content h3 {
@@ -1170,11 +2111,24 @@ function RewardsStyles() {
         letter-spacing: .3px;
       }
 
+      .equipped-check {
+        display: grid;
+        place-items: center;
+        width: 21px;
+        height: 21px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        color: #8bc69c;
+        background: rgba(139,198,156,.12);
+        border: 1px solid rgba(139,198,156,.35);
+        font-size: 11px;
+      }
+
       .reward-card-content p {
         min-height: 38px;
         color: #89818e;
         font-size: 11px;
-        line-height: 1.6;
+        line-height: 1.7;
         margin: 8px 0 14px;
       }
 
@@ -1190,9 +2144,24 @@ function RewardsStyles() {
         font-weight: 900;
       }
 
+      .status-unlocked,
+      .status-locked {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
       .status-unlocked { color: #8bc69c; }
       .status-locked { color: #756d79; }
       .status-equipped { color: var(--vault-light-gold); }
+
+      .status-unlocked i,
+      .status-locked i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
 
       .reward-equip-button {
         width: 100%;
@@ -1226,12 +2195,29 @@ function RewardsStyles() {
       }
 
       .rewards-empty {
-        padding: 35px;
+        display: grid;
+        justify-items: center;
+        gap: 9px;
+        padding: 38px;
         text-align: center;
         color: #817987;
         border: 1px dashed #342b3b;
         border-radius: 10px;
         font-size: 13px;
+      }
+
+      .rewards-empty > span {
+        color: var(--vault-gold);
+        font-size: 25px;
+      }
+
+      .rewards-empty strong {
+        color: #c7bdca;
+      }
+
+      .rewards-empty p {
+        margin: 0;
+        font-size: 11px;
       }
 
       .rewards-signin {
@@ -1246,7 +2232,10 @@ function RewardsStyles() {
 
       .signin-symbol {
         color: var(--vault-gold);
-        font-size: 38px;
+        font-size: 45px;
+        margin-bottom: 12px;
+        text-shadow: 0 0 25px rgba(198,165,104,.4);
+        animation: emblem-pulse 3s infinite;
       }
 
       .rewards-signin h2 {
@@ -1268,6 +2257,12 @@ function RewardsStyles() {
         font-size: 10px;
         letter-spacing: 2px;
         border-radius: 5px;
+        transition: .2s ease;
+      }
+
+      .rewards-signin a:hover {
+        background: rgba(198,165,104,.12);
+        box-shadow: 0 0 20px rgba(198,165,104,.15);
       }
 
       .rewards-loading {
@@ -1278,20 +2273,28 @@ function RewardsStyles() {
         color: var(--vault-light-gold);
       }
 
-      .rewards-loading-symbol {
-        font-size: 42px;
-        animation: legendary-glow 2s infinite;
+      .loading-rune {
+        font-size: 48px;
+        animation: emblem-pulse 2s infinite;
       }
 
       .rewards-loading p {
         color: #99929e;
-        letter-spacing: 2px;
-        font-size: 11px;
+        letter-spacing: 3px;
+        font-size: 10px;
+      }
+
+      .loading-line {
+        width: 100px;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #c6a568, transparent);
+        animation: loading-sweep 1.5s ease-in-out infinite;
       }
 
       .rewards-footer {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         gap: 15px;
         margin-top: 70px;
         padding-top: 20px;
@@ -1301,42 +2304,190 @@ function RewardsStyles() {
         letter-spacing: 2px;
       }
 
-      @keyframes reward-orbit {
+      .rewards-footer > div {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .footer-symbol {
+        color: var(--vault-gold);
+        font-size: 15px;
+      }
+
+      .rewards-footer strong {
+        color: #a99a82;
+        font-size: 9px;
+      }
+
+      @keyframes art-rotate {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
       }
 
-      @keyframes reward-shine {
+      @keyframes art-rotate-reverse {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
+
+      @keyframes frame-float {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-4px) scale(1.025); }
+      }
+
+      @keyframes legendary-frame {
+        0%, 100% {
+          transform: scale(1);
+          filter: brightness(1);
+          box-shadow: 0 0 30px rgba(232,194,108,.45);
+        }
+        50% {
+          transform: scale(1.045);
+          filter: brightness(1.25);
+          box-shadow: 0 0 48px rgba(255,218,125,.7);
+        }
+      }
+
+      @keyframes art-breathe {
+        0%, 100% { opacity: .55; transform: scale(.9); }
+        50% { opacity: 1; transform: scale(1.15); }
+      }
+
+      @keyframes decoration-float {
+        0%, 100% { opacity: .45; transform: translateY(3px) scale(.85); }
+        50% { opacity: 1; transform: translateY(-5px) scale(1.2); }
+      }
+
+      @keyframes legendary-flare {
+        0%, 100% { opacity: .4; transform: scale(.75) rotate(0deg); }
+        50% { opacity: 1; transform: scale(1.35) rotate(25deg); }
+      }
+
+      @keyframes emblem-pulse {
+        0%, 100% { transform: scale(1); filter: brightness(1); }
+        50% { transform: scale(1.06); filter: brightness(1.3); }
+      }
+
+      @keyframes artwork-shine {
         0%, 35% { transform: translateX(-80%); }
         65%, 100% { transform: translateX(80%); }
       }
 
-      @keyframes legendary-glow {
-        0%, 100% { filter: brightness(1); }
-        50% { filter: brightness(1.35); }
+      @keyframes title-glimmer {
+        0%, 100% { box-shadow: 0 0 0 rgba(198,165,104,0); }
+        50% { box-shadow: 0 0 17px rgba(198,165,104,.12); }
       }
 
-      @keyframes reward-particle {
-        0%, 100% { opacity: .35; transform: translateY(4px) scale(.8); }
-        50% { opacity: 1; transform: translateY(-7px) scale(1.2); }
+      @keyframes preview-frame-glow {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.2); }
+      }
+
+      @keyframes preview-ring {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes live-pulse {
+        0%, 100% { opacity: 1; box-shadow: 0 0 8px #8bc69c; }
+        50% { opacity: .45; box-shadow: 0 0 2px #8bc69c; }
+      }
+
+      @keyframes loading-sweep {
+        0% { transform: scaleX(.35); opacity: .35; }
+        50% { transform: scaleX(1); opacity: 1; }
+        100% { transform: scaleX(.35); opacity: .35; }
       }
 
       @media (max-width: 850px) {
-        .rewards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .rewards-header { align-items: flex-start; }
-        .rewards-header-count { width: 190px; }
+        .rewards-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .rewards-header {
+          align-items: flex-start;
+        }
+
+        .rewards-header-count {
+          width: 210px;
+        }
       }
 
-      @media (max-width: 600px) {
-        .rewards-page { padding: 35px 15px; }
-        .rewards-header { flex-direction: column; }
-        .rewards-header-count { width: 100%; }
-        .rewards-controls { align-items: flex-start; flex-direction: column; }
-        .preview-content { flex-wrap: wrap; }
-        .preview-profile-link { margin-left: 95px; }
-        .rewards-grid { grid-template-columns: 1fr; }
-        .reward-visual { height: 190px; }
-        .rewards-footer { flex-direction: column; }
+      @media (max-width: 650px) {
+        .rewards-page {
+          padding: 35px 15px;
+        }
+
+        .rewards-header {
+          flex-direction: column;
+        }
+
+        .rewards-header-count {
+          width: 100%;
+        }
+
+        .collection-overview {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 18px;
+        }
+
+        .overview-divider {
+          display: none;
+        }
+
+        .rewards-controls {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .preview-content {
+          flex-wrap: wrap;
+        }
+
+        .preview-profile-link {
+          margin-left: 112px;
+        }
+
+        .rewards-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .frame-artwork,
+        .title-artwork {
+          height: 200px;
+        }
+
+        .rewards-footer,
+        .preview-bottom-line {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .reward-section-heading {
+          align-items: flex-start;
+        }
+      }
+
+      @media (max-width: 390px) {
+        .preview-profile-link {
+          margin-left: 0;
+        }
+
+        .preview-avatar-frame {
+          width: 78px;
+          height: 78px;
+        }
+
+        .reward-card-top {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+
+        .reward-card-content {
+          padding-left: 13px;
+          padding-right: 13px;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -1352,3 +2503,4 @@ function RewardsStyles() {
     `}</style>
   );
 }
+

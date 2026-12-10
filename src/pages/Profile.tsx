@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../lib/useSession";
 import { supabase } from "../lib/supabase";
 
@@ -11,6 +11,8 @@ type ProfileData = {
   banner_url: string;
   bio: string;
   is_public: boolean;
+  equipped_title: string | null;
+  equipped_avatar_frame: string | null;
 };
 
 type Achievement = {
@@ -29,6 +31,13 @@ type UnlockedAchievement = {
   unlocked_at: string;
 };
 
+type FrameTheme = {
+  border: string;
+  background: string;
+  glow: string;
+  accent: string;
+};
+
 const emptyProfile: ProfileData = {
   username: "",
   display_name: "",
@@ -36,9 +45,58 @@ const emptyProfile: ProfileData = {
   banner_url: "",
   bio: "",
   is_public: true,
+  equipped_title: null,
+  equipped_avatar_frame: null,
 };
 
 const CROP_SIZE = 280;
+
+const frameThemes: Record<string, FrameTheme> = {
+  gilded_entry: {
+    border: "linear-gradient(135deg, #fff0b5, #9b7134 35%, #f5d98e 65%, #704b20)",
+    background: "#21170b",
+    glow: "0 0 18px rgba(218,175,91,.38), inset 0 0 9px rgba(255,224,153,.22)",
+    accent: "#e8c77d",
+  },
+  obsidian_crest: {
+    border: "linear-gradient(135deg, #e4e8f0, #343744 35%, #aeb6c5 65%, #171a22)",
+    background: "#11141b",
+    glow: "0 0 18px rgba(166,184,211,.3), inset 0 0 9px rgba(220,230,245,.18)",
+    accent: "#c5d0e0",
+  },
+  royal_insignia: {
+    border: "linear-gradient(135deg, #e6c6ff, #7045a2 35%, #c49aef 65%, #3b245d)",
+    background: "#1c1029",
+    glow: "0 0 20px rgba(166,112,224,.38), inset 0 0 9px rgba(220,185,255,.2)",
+    accent: "#c7a1f2",
+  },
+  eternal_vault: {
+    border: "linear-gradient(135deg, #fff1bd, #8b632b 25%, #f7d77e 50%, #6b4c23 75%, #f8e6ae)",
+    background: "#241a0c",
+    glow: "0 0 25px rgba(238,193,93,.52), inset 0 0 12px rgba(255,229,157,.28)",
+    accent: "#f0d18a",
+  },
+};
+
+function getFrameTheme(frame: string | null): FrameTheme {
+  if (!frame) {
+    return {
+      border: "linear-gradient(135deg, rgba(198,165,104,.8), rgba(75,55,91,.8))",
+      background: "#100d14",
+      glow: "0 0 12px rgba(198,165,104,.12)",
+      accent: "#c6a568",
+    };
+  }
+
+  return (
+    frameThemes[frame] ?? {
+      border: "linear-gradient(135deg, #e8d5a5, #7652a8, #c6a568)",
+      background: "#17111f",
+      glow: "0 0 18px rgba(198,165,104,.3)",
+      accent: "#d8ba82",
+    }
+  );
+}
 
 export default function Profile() {
   const { session } = useSession();
@@ -145,6 +203,9 @@ export default function Profile() {
           banner_url: profileData.banner_url ?? "",
           bio: profileData.bio ?? "",
           is_public: profileData.is_public ?? true,
+          equipped_title: profileData.equipped_title ?? null,
+          equipped_avatar_frame:
+            profileData.equipped_avatar_frame ?? null,
         });
       }
 
@@ -466,6 +527,9 @@ export default function Profile() {
             banner_url: updatedProfile.banner_url || null,
             bio: updatedProfile.bio.trim(),
             is_public: updatedProfile.is_public,
+            equipped_title: updatedProfile.equipped_title,
+            equipped_avatar_frame:
+              updatedProfile.equipped_avatar_frame,
             updated_at: new Date().toISOString(),
           },
           { onConflict: "id" }
@@ -519,6 +583,8 @@ export default function Profile() {
         banner_url: profile.banner_url || null,
         bio: profile.bio.trim(),
         is_public: profile.is_public,
+        equipped_title: profile.equipped_title,
+        equipped_avatar_frame: profile.equipped_avatar_frame,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" }
@@ -556,6 +622,8 @@ export default function Profile() {
     profile.display_name.trim().charAt(0).toUpperCase() ||
     profile.username.charAt(0).toUpperCase() ||
     "?";
+
+  const equippedFrame = getFrameTheme(profile.equipped_avatar_frame);
 
   function getProgress(achievement: Achievement) {
     const current =
@@ -596,25 +664,55 @@ export default function Profile() {
         />
 
         <div style={identityRow}>
-          <div style={avatarPreview}>
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Profile avatar"
-                style={imageStyle}
-              />
-            ) : (
-              initial
-            )}
+          <div
+            style={{
+              ...avatarFrameStyle,
+              background: `${equippedFrame.background} padding-box, ${equippedFrame.border} border-box`,
+              boxShadow: equippedFrame.glow,
+            }}
+          >
+            <div style={avatarPreview}>
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt="Profile avatar"
+                  style={imageStyle}
+                />
+              ) : (
+                initial
+              )}
+            </div>
+
+            <span
+              style={{
+                ...frameSparkStyle,
+                color: equippedFrame.accent,
+              }}
+            >
+              ✦
+            </span>
           </div>
 
-          <div style={{ paddingTop: 12 }}>
+          <div style={{ paddingTop: 12, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: 21 }}>
               {profile.display_name || "Your display name"}
             </h2>
+
             <p style={{ color: "#b69b6b", margin: "5px 0 0" }}>
               @{profile.username || "username"}
             </p>
+
+            {profile.equipped_title && (
+              <div style={equippedTitleStyle}>
+                <span style={{ color: equippedFrame.accent }}>✧</span>
+                {profile.equipped_title}
+                <span style={{ color: equippedFrame.accent }}>✧</span>
+              </div>
+            )}
+
+            <Link to="/rewards" style={manageRewardsLinkStyle}>
+              ✦ Manage my rewards
+            </Link>
           </div>
         </div>
       </div>
@@ -1107,12 +1205,23 @@ const identityRow: React.CSSProperties = {
   flexWrap: "wrap",
 };
 
-const avatarPreview: React.CSSProperties = {
-  width: 88,
-  height: 88,
+const avatarFrameStyle: React.CSSProperties = {
+  position: "relative",
+  width: 100,
+  height: 100,
   borderRadius: "50%",
-  marginTop: -42,
-  border: "3px solid #100d14",
+  padding: 5,
+  marginTop: -48,
+  flexShrink: 0,
+  boxSizing: "border-box",
+  border: "3px solid transparent",
+  animation: "profileFrameBreath 4s ease-in-out infinite",
+};
+
+const avatarPreview: React.CSSProperties = {
+  width: "100%",
+  height: "100%",
+  borderRadius: "50%",
   background: "#241a30",
   display: "flex",
   alignItems: "center",
@@ -1120,7 +1229,41 @@ const avatarPreview: React.CSSProperties = {
   overflow: "hidden",
   color: "#ead7a6",
   fontSize: 30,
-  flexShrink: 0,
+};
+
+const frameSparkStyle: React.CSSProperties = {
+  position: "absolute",
+  top: 1,
+  right: 5,
+  fontSize: 17,
+  textShadow: "0 0 10px currentColor",
+  animation: "profileFrameSpark 2.8s ease-in-out infinite",
+};
+
+const equippedTitleStyle: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 8,
+  marginTop: 8,
+  padding: "6px 12px",
+  border: "1px solid rgba(198,165,104,.3)",
+  borderRadius: 20,
+  background: "linear-gradient(100deg, rgba(198,165,104,.12), rgba(118,82,168,.1))",
+  color: "#e8d5a5",
+  fontFamily: "Cinzel, serif",
+  fontSize: 11,
+  letterSpacing: 1,
+  boxShadow: "0 0 15px rgba(198,165,104,.08)",
+};
+
+const manageRewardsLinkStyle: React.CSSProperties = {
+  display: "block",
+  width: "fit-content",
+  marginTop: 10,
+  color: "#c6a568",
+  fontSize: 11,
+  textDecoration: "none",
+  letterSpacing: 0.5,
 };
 
 const imageStyle: React.CSSProperties = {
@@ -1513,3 +1656,27 @@ const cropConfirmButtonStyle: React.CSSProperties = {
   cursor: "pointer",
   fontWeight: 600,
 };
+
+const profileAnimationStyles = `
+@keyframes profileFrameBreath {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.16); transform: scale(1.018); }
+}
+@keyframes profileFrameSpark {
+  0%, 100% { opacity: .55; transform: rotate(0deg) scale(.9); }
+  50% { opacity: 1; transform: rotate(25deg) scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-frame-motion { animation: none !important; }
+}
+`;
+
+if (
+  typeof document !== "undefined" &&
+  !document.getElementById("profile-reward-animations")
+) {
+  const style = document.createElement("style");
+  style.id = "profile-reward-animations";
+  style.textContent = profileAnimationStyles;
+  document.head.appendChild(style);
+}

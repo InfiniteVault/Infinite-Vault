@@ -11,6 +11,17 @@ type PublicProfileData = {
   banner_url: string | null;
   bio: string | null;
   created_at: string;
+  equipped_title: string | null;
+  equipped_avatar_frame: string | null;
+};
+
+type PublicReward = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  reward_type: "title" | "avatar_frame";
+  rarity: "Common" | "Rare" | "Epic" | "Legendary";
 };
 
 type PublicGame = {
@@ -64,6 +75,30 @@ const emptyGames: GameLists = {
   backlog: [],
 };
 
+function getRewardClass(slug: string) {
+  return slug.replace(/[^a-z0-9_-]/gi, "-").toLowerCase();
+}
+
+function getRarityClass(rarity: string) {
+  return rarity.toLowerCase();
+}
+
+function getRewardSymbol(slug: string) {
+  const symbols: Record<string, string> = {
+    the_initiate: "✧",
+    gilded_entry: "♛",
+    the_curator: "◆",
+    obsidian_crest: "◈",
+    infinite_collector: "✦",
+    the_finisher: "⚔",
+    royal_insignia: "♜",
+    the_veteran: "⚜",
+    eternal_vault: "✺",
+  };
+
+  return symbols[slug] || "✦";
+}
+
 export default function PublicProfile() {
   const { username } = useParams();
 
@@ -71,6 +106,7 @@ export default function PublicProfile() {
   const [games, setGames] = useState<GameLists>(emptyGames);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [unlocked, setUnlocked] = useState<UnlockedAchievement[]>([]);
+  const [rewards, setRewards] = useState<PublicReward[]>([]);
   const [comparison, setComparison] = useState<ComparisonData | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [friendship, setFriendship] = useState<Friendship | null>(null);
@@ -97,13 +133,14 @@ export default function PublicProfile() {
       setGames(emptyGames);
       setAchievements([]);
       setUnlocked([]);
+      setRewards([]);
       setComparison(null);
       setFriendship(null);
 
       const { data, error: profileError } = await supabase
         .from("profiles")
         .select(
-          "id, username, display_name, avatar_url, banner_url, bio, created_at"
+          "id, username, display_name, avatar_url, banner_url, bio, created_at, equipped_title, equipped_avatar_frame"
         )
         .eq("username", username)
         .eq("is_public", true)
@@ -117,7 +154,7 @@ export default function PublicProfile() {
         return;
       }
 
-      setProfile(data);
+      setProfile(data as PublicProfileData);
 
       const { data: authData } = await supabase.auth.getUser();
       const user = authData.user;
@@ -131,6 +168,7 @@ export default function PublicProfile() {
         { data: achievementData },
         { data: unlockedData },
         { data: comparisonData },
+        { data: rewardData },
       ] = await Promise.all([
         supabase.rpc("get_public_profile_games", {
           p_username: username,
@@ -148,6 +186,9 @@ export default function PublicProfile() {
         supabase.rpc("get_friend_game_comparison", {
           p_username: username,
         }),
+        supabase
+          .from("rewards")
+          .select("id, slug, name, description, reward_type, rarity"),
       ]);
 
       if (cancelled) return;
@@ -164,6 +205,7 @@ export default function PublicProfile() {
 
       setAchievements((achievementData ?? []) as Achievement[]);
       setUnlocked((unlockedData ?? []) as UnlockedAchievement[]);
+      setRewards((rewardData ?? []) as PublicReward[]);
 
       if (comparisonData && !comparisonData.error) {
         setComparison(comparisonData as ComparisonData);
@@ -284,7 +326,13 @@ export default function PublicProfile() {
   }
 
   if (loading) {
-    return <section className="block">Loading profile...</section>;
+    return (
+      <section className="public-profile-loading">
+        <span className="loading-star">✦</span>
+        <p>Loading profile...</p>
+        <PublicProfileStyles />
+      </section>
+    );
   }
 
   if (error || !profile) {
@@ -293,6 +341,7 @@ export default function PublicProfile() {
         <h2>Profile not found</h2>
         <p>This profile does not exist or is private.</p>
         <Link to="/membres">Discover other members</Link>
+        <PublicProfileStyles />
       </section>
     );
   }
@@ -323,6 +372,18 @@ export default function PublicProfile() {
     unlockedIds.has(achievement.id)
   ).length;
 
+  const equippedTitle = rewards.find(
+    (reward) =>
+      reward.reward_type === "title" &&
+      reward.slug === profile.equipped_title
+  );
+
+  const equippedFrame = rewards.find(
+    (reward) =>
+      reward.reward_type === "avatar_frame" &&
+      reward.slug === profile.equipped_avatar_frame
+  );
+
   function getProgress(achievement: Achievement) {
     const current =
       achievement.requirement_type === "games_completed"
@@ -335,8 +396,18 @@ export default function PublicProfile() {
     );
   }
 
+  const frameClass = equippedFrame
+    ? `public-frame-${getRewardClass(equippedFrame.slug)} public-frame-${getRarityClass(equippedFrame.rarity)}`
+    : "public-frame-default";
+
+  const titleClass = equippedTitle
+    ? `public-title-${getRewardClass(equippedTitle.slug)} public-title-${getRarityClass(equippedTitle.rarity)}`
+    : "";
+
   return (
     <div style={containerStyle}>
+      <PublicProfileStyles />
+
       <div style={profileCardStyle}>
         <div
           style={{
@@ -348,26 +419,50 @@ export default function PublicProfile() {
         />
 
         <div style={identityStyle}>
-          <div style={avatarStyle}>
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Profile avatar"
-                style={imageStyle}
-              />
-            ) : (
-              initial
-            )}
+          <div className={`public-avatar-frame ${frameClass}`}>
+            <div className="public-avatar-decoration">
+              <span className="avatar-spark avatar-spark-one">✦</span>
+              <span className="avatar-spark avatar-spark-two">✧</span>
+              <span className="avatar-spark avatar-spark-three">✦</span>
+            </div>
+
+            <div style={avatarStyle}>
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt="Profile avatar"
+                  style={imageStyle}
+                />
+              ) : (
+                initial
+              )}
+            </div>
           </div>
 
-          <div style={{ paddingTop: 12 }}>
+          <div className="public-profile-identity">
             <h1 style={nameStyle}>
               {profile.display_name || profile.username}
             </h1>
 
-            <p style={{ color: "#c6a568", margin: "5px 0" }}>
+            <p className="public-profile-username">
               @{profile.username}
             </p>
+
+            {equippedTitle ? (
+              <div className={`public-equipped-title ${titleClass}`}>
+                <span className="equipped-title-symbol">
+                  {getRewardSymbol(equippedTitle.slug)}
+                </span>
+                <span>{equippedTitle.name}</span>
+                <span className="equipped-title-symbol">
+                  {getRewardSymbol(equippedTitle.slug)}
+                </span>
+              </div>
+            ) : (
+              <div className="public-no-title">
+                No title equipped
+              </div>
+            )}
 
             <p style={mutedStyle}>
               Member since{" "}
@@ -376,6 +471,16 @@ export default function PublicProfile() {
                 year: "numeric",
               })}
             </p>
+
+            {equippedFrame && (
+              <div className="public-frame-label">
+                <span>✦</span>
+                {equippedFrame.name}
+                <span className="frame-rarity-label">
+                  {equippedFrame.rarity}
+                </span>
+              </div>
+            )}
 
             {!isOwnProfile && currentUserId && (
               <div style={friendshipButtonsContainerStyle}>
@@ -724,6 +829,408 @@ function GameSection({
   );
 }
 
+function PublicProfileStyles() {
+  return (
+    <style>{`
+      .public-profile-identity {
+        min-width: 220px;
+        flex: 1;
+        padding-top: 12px;
+      }
+
+      .public-profile-username {
+        color: #c6a568;
+        margin: 5px 0 9px;
+        font-size: 13px;
+      }
+
+      .public-avatar-frame {
+        width: 124px;
+        height: 124px;
+        margin-top: -58px;
+        flex-shrink: 0;
+        position: relative;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        padding: 7px;
+        z-index: 2;
+        isolation: isolate;
+        background: conic-gradient(
+          from 0deg,
+          #72502d,
+          #f5dfaa,
+          #9a713c,
+          #fff0c4,
+          #72502d
+        );
+        box-shadow:
+          0 0 18px rgba(198,165,104,.4),
+          0 0 38px rgba(198,165,104,.13);
+        animation: public-frame-breathe 3s ease-in-out infinite;
+      }
+
+      .public-avatar-frame::before {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border-radius: inherit;
+        border: 1px solid rgba(232,213,165,.55);
+        opacity: .8;
+        animation: public-frame-rotate 12s linear infinite;
+        pointer-events: none;
+      }
+
+      .public-avatar-frame::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+        border-radius: inherit;
+        border: 1px dashed rgba(198,165,104,.38);
+        animation: public-frame-rotate 22s linear infinite reverse;
+        pointer-events: none;
+      }
+
+      .public-avatar-decoration {
+        position: absolute;
+        inset: -14px;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .avatar-spark {
+        position: absolute;
+        color: #f5dfa9;
+        font-size: 13px;
+        text-shadow: 0 0 9px currentColor;
+        animation: public-spark-float 2.8s ease-in-out infinite;
+      }
+
+      .avatar-spark-one {
+        top: 5px;
+        right: 12px;
+      }
+
+      .avatar-spark-two {
+        bottom: 12px;
+        left: 3px;
+        animation-delay: .8s;
+      }
+
+      .avatar-spark-three {
+        top: 50%;
+        right: -9px;
+        animation-delay: 1.5s;
+      }
+
+      .public-avatar-frame > div[style] {
+        position: relative;
+        z-index: 2;
+      }
+
+      .public-frame-default {
+        background: linear-gradient(135deg, #51475b, #17121e, #716078);
+        box-shadow: 0 0 14px rgba(150,130,170,.18);
+        animation: none;
+      }
+
+      .public-frame-default::before {
+        border-color: rgba(180,165,190,.35);
+      }
+
+      .public-frame-default::after {
+        border-color: rgba(180,165,190,.2);
+      }
+
+      .public-frame-gilded-entry {
+        background: conic-gradient(
+          from 0deg,
+          #65451f,
+          #ffe5a0,
+          #a87832,
+          #fff1bd,
+          #65451f
+        );
+        box-shadow: 0 0 22px rgba(218,175,91,.5);
+      }
+
+      .public-frame-obsidian-crest {
+        background: conic-gradient(
+          from 0deg,
+          #08090d,
+          #aeb8c9,
+          #292d3a,
+          #f2f4ff,
+          #08090d
+        );
+        box-shadow: 0 0 25px rgba(164,181,212,.45);
+      }
+
+      .public-frame-royal-insignia {
+        background: conic-gradient(
+          from 0deg,
+          #4c2678,
+          #e2c1ff,
+          #7945b3,
+          #fff0ff,
+          #4c2678
+        );
+        box-shadow: 0 0 25px rgba(176,117,239,.5);
+      }
+
+      .public-frame-eternal-vault {
+        background: conic-gradient(
+          from 0deg,
+          #65451f,
+          #fff4c9,
+          #d5a74e,
+          #fff,
+          #65451f
+        );
+        box-shadow:
+          0 0 24px rgba(255,215,130,.65),
+          0 0 55px rgba(255,191,73,.25);
+      }
+
+      .public-frame-legendary {
+        animation: public-legendary-frame 3s ease-in-out infinite;
+      }
+
+      .public-frame-epic::before {
+        border-width: 2px;
+        animation-duration: 7s;
+      }
+
+      .public-frame-rare::after {
+        border-color: rgba(117,185,245,.5);
+      }
+
+      .public-equipped-title {
+        width: fit-content;
+        max-width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 8px 13px;
+        margin: 10px 0;
+        border: 1px solid rgba(198,165,104,.45);
+        border-radius: 5px;
+        background: linear-gradient(
+          110deg,
+          rgba(198,165,104,.15),
+          rgba(198,165,104,.035),
+          rgba(198,165,104,.15)
+        );
+        color: #f0dcae;
+        font-family: Cinzel, serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 0 16px rgba(198,165,104,.1);
+      }
+
+      .public-equipped-title::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          110deg,
+          transparent 30%,
+          rgba(255,255,255,.2) 50%,
+          transparent 70%
+        );
+        transform: translateX(-120%);
+        animation: public-title-shine 5s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      .equipped-title-symbol {
+        color: #f7dfa1;
+        font-size: 14px;
+        text-shadow: 0 0 9px currentColor;
+      }
+
+      .public-title-the_initiate {
+        color: #d7c6a6;
+        border-color: rgba(180,160,130,.5);
+      }
+
+      .public-title-the_curator {
+        color: #a9d4fa;
+        border-color: rgba(96,165,250,.5);
+        background: rgba(40,100,160,.12);
+        box-shadow: 0 0 18px rgba(96,165,250,.12);
+      }
+
+      .public-title-the_veteran {
+        color: #d7b8ff;
+        border-color: rgba(176,132,245,.55);
+        background: rgba(118,82,168,.14);
+        box-shadow: 0 0 20px rgba(176,132,245,.18);
+      }
+
+      .public-title-infinite_collector {
+        color: #ffe8ad;
+        border-color: rgba(241,210,137,.7);
+        background: linear-gradient(
+          100deg,
+          rgba(128,87,35,.25),
+          rgba(241,210,137,.12),
+          rgba(128,87,35,.25)
+        );
+        box-shadow: 0 0 22px rgba(241,210,137,.2);
+        animation: public-legendary-title 3s ease-in-out infinite;
+      }
+
+      .public-title-epic {
+        box-shadow: 0 0 18px rgba(176,132,245,.18);
+      }
+
+      .public-title-legendary {
+        text-shadow: 0 0 12px rgba(255,220,150,.35);
+      }
+
+      .public-no-title {
+        margin: 9px 0;
+        color: #756d79;
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+
+      .public-frame-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 8px;
+        color: #c6a568;
+        font-size: 10px;
+        letter-spacing: .8px;
+      }
+
+      .public-frame-label > span:first-child {
+        color: #f2dca6;
+        text-shadow: 0 0 8px currentColor;
+      }
+
+      .frame-rarity-label {
+        padding: 3px 7px;
+        border-radius: 3px;
+        background: rgba(198,165,104,.1);
+        color: #e8d5a5;
+        font-size: 8px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .public-profile-loading {
+        min-height: 65vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #c6a568;
+        background: #090810;
+      }
+
+      .public-profile-loading p {
+        color: #99929e;
+        font-size: 12px;
+        letter-spacing: 2px;
+      }
+
+      .loading-star {
+        font-size: 40px;
+        animation: public-legendary-title 2s ease-in-out infinite;
+      }
+
+      @keyframes public-frame-rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes public-frame-breathe {
+        0%, 100% {
+          filter: brightness(1);
+          transform: scale(1);
+        }
+        50% {
+          filter: brightness(1.2);
+          transform: scale(1.025);
+        }
+      }
+
+      @keyframes public-legendary-frame {
+        0%, 100% {
+          filter: brightness(1);
+          box-shadow:
+            0 0 24px rgba(255,215,130,.5),
+            0 0 45px rgba(255,191,73,.15);
+        }
+        50% {
+          filter: brightness(1.4);
+          box-shadow:
+            0 0 32px rgba(255,235,180,.8),
+            0 0 65px rgba(255,191,73,.3);
+        }
+      }
+
+      @keyframes public-spark-float {
+        0%, 100% {
+          opacity: .4;
+          transform: translateY(3px) scale(.8);
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(-5px) scale(1.25);
+        }
+      }
+
+      @keyframes public-title-shine {
+        0%, 35% { transform: translateX(-120%); }
+        65%, 100% { transform: translateX(120%); }
+      }
+
+      @keyframes public-legendary-title {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.35); }
+      }
+
+      @media (max-width: 600px) {
+        .public-avatar-frame {
+          width: 108px;
+          height: 108px;
+          margin-top: -48px;
+        }
+
+        .public-profile-identity {
+          padding-top: 12px;
+        }
+
+        .public-equipped-title {
+          font-size: 9px;
+          letter-spacing: 1px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .public-avatar-frame,
+        .public-avatar-frame::before,
+        .public-avatar-frame::after,
+        .avatar-spark,
+        .public-equipped-title,
+        .public-equipped-title::after,
+        .loading-star {
+          animation: none !important;
+        }
+      }
+    `}</style>
+  );
+}
+
 const containerStyle: React.CSSProperties = {
   maxWidth: 1050,
   margin: "50px auto",
@@ -747,10 +1254,9 @@ const identityStyle: React.CSSProperties = {
 };
 
 const avatarStyle: React.CSSProperties = {
-  width: 110,
-  height: 110,
-  marginTop: -50,
-  border: "4px solid #100d14",
+  width: "100%",
+  height: "100%",
+  border: "3px solid #100d14",
   borderRadius: "50%",
   background: "#241a30",
   display: "flex",

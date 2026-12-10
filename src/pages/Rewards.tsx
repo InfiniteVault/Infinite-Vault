@@ -29,6 +29,27 @@ type UnlockedReward = {
   unlocked_at: string;
 };
 
+type Achievement = {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  icon: string;
+  rarity: Rarity;
+  requirement_type: "games_added" | "games_completed";
+  requirement_value: number;
+};
+
+type UnlockedAchievement = {
+  achievement_id: number;
+  unlocked_at: string;
+};
+
+type AchievementRewardLink = {
+  achievement_id: number;
+  reward_id: string;
+};
+
 type CategoryFilter = "all" | "title" | "avatar_frame";
 type RarityFilter = "all" | Rarity;
 
@@ -99,6 +120,18 @@ function getRewardIcon(slug: string, type: RewardType) {
   return rewardIcons[slug] || (type === "title" ? "✦" : "◈");
 }
 
+function getRewardFamily(slug: string) {
+  const families: Record<string, string> = {
+    gilded_entry: "gilded", the_initiate: "gilded", initiate_relic: "gilded",
+    the_gatherer: "emerald", bronze_leaf: "emerald", the_curator_apprentice: "emerald", emerald_archive: "emerald", the_connoisseur: "emerald", verdant_crown: "emerald",
+    the_enthusiast: "amethyst", amethyst_sigillum: "amethyst", the_curator: "amethyst", royal_insignia: "amethyst", the_achiever: "amethyst", amethyst_crown: "amethyst", eternal_vault_title: "amethyst",
+    obsidian_crest: "obsidian", the_vault_keeper: "obsidian", the_relic_hunter: "obsidian", stormforged_frame: "obsidian", the_elite: "obsidian",
+    frostbound_ring: "frost", silver_champion: "frost", veteran_mantle: "frost", the_veteran: "frost", trailblazer_frame: "frost", rookie_halo: "frost",
+    infinite_collector: "celestial", celestial_gate: "celestial", astral_diadem: "celestial", emperor_sigil: "celestial", infinite_archivist: "celestial", infinite_archive_frame: "celestial", the_vault_master: "celestial", sovereign_of_the_vault: "celestial", the_finisher: "celestial", first_victory_frame: "celestial", the_pathfinder: "celestial", the_initiate_player: "celestial", the_completionist: "celestial", phoenix_aegis: "celestial", the_devoted: "celestial", eternal_vault: "celestial", the_undefeated: "celestial", sovereign_flame: "celestial", gaming_legend: "celestial", legendary_constellation: "celestial", the_eternal_legend: "celestial", crown_of_infinity: "celestial"
+  };
+  return families[slug] || "gilded";
+}
+
 function RarityIcon({ rarity }: { rarity: Rarity }) {
   return (
     <span className={`rarity-icon rarity-icon-${rarity.toLowerCase()}`}>
@@ -121,6 +154,7 @@ function FrameArtwork({
       className={[
         "frame-artwork",
         `art-${slug}`,
+        `family-${getRewardFamily(reward.slug)}`,
         `art-${reward.rarity.toLowerCase()}`,
         locked ? "art-locked" : "",
       ].join(" ")}
@@ -198,6 +232,7 @@ function TitleArtwork({
       className={[
         "title-artwork",
         `art-${slug}`,
+        `family-${getRewardFamily(reward.slug)}`,
         `art-${reward.rarity.toLowerCase()}`,
         locked ? "art-locked" : "",
       ].join(" ")}
@@ -338,6 +373,12 @@ function RewardCard({
 export default function Rewards() {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [unlockedRewards, setUnlockedRewards] = useState<UnlockedReward[]>([]);
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [unlockedAchievements, setUnlockedAchievements] = useState<UnlockedAchievement[]>([]);
+  const [achievementRewardLinks, setAchievementRewardLinks] = useState<AchievementRewardLink[]>([]);
+  const [totalGames, setTotalGames] = useState(0);
+  const [completedGames, setCompletedGames] = useState(0);
+  const [achievementCategory, setAchievementCategory] = useState<"all" | "games_added" | "games_completed">("all");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -374,6 +415,10 @@ export default function Rewards() {
         { data: rewardData, error: rewardError },
         { data: unlockedData, error: unlockedError },
         { data: profileData, error: profileError },
+        { data: achievementData, error: achievementError },
+        { data: unlockedAchievementData, error: unlockedAchievementError },
+        { data: achievementRewardData, error: achievementRewardError },
+        { data: userGames, error: userGamesError },
       ] = await Promise.all([
         supabase
           .from("rewards")
@@ -390,6 +435,21 @@ export default function Rewards() {
           )
           .eq("id", user.id)
           .maybeSingle(),
+        supabase
+          .from("achievements")
+          .select("id, slug, name, description, icon, rarity, requirement_type, requirement_value")
+          .order("requirement_value", { ascending: true }),
+        supabase
+          .from("user_achievements")
+          .select("achievement_id, unlocked_at")
+          .eq("user_id", user.id),
+        supabase
+          .from("achievement_rewards")
+          .select("achievement_id, reward_id"),
+        supabase
+          .from("user_games")
+          .select("status")
+          .eq("user_id", user.id),
       ]);
 
       if (!active) return;
@@ -412,9 +472,19 @@ export default function Rewards() {
         return;
       }
 
+      if (achievementError || unlockedAchievementError || achievementRewardError || userGamesError) {
+        setMessage("Your rewards loaded, but achievement progress could not be fully loaded.");
+      }
+
       setRewards((rewardData || []) as Reward[]);
       setUnlockedRewards((unlockedData || []) as UnlockedReward[]);
       setProfile(profileData as Profile | null);
+      setAchievements((achievementData || []) as Achievement[]);
+      setUnlockedAchievements((unlockedAchievementData || []) as UnlockedAchievement[]);
+      setAchievementRewardLinks((achievementRewardData || []) as AchievementRewardLink[]);
+      const games = userGames || [];
+      setTotalGames(games.length);
+      setCompletedGames(games.filter((game: { status: string }) => game.status === "Terminé").length);
       setLoading(false);
     }
 
@@ -429,6 +499,31 @@ export default function Rewards() {
     () => new Set(unlockedRewards.map((reward) => reward.reward_id)),
     [unlockedRewards]
   );
+
+  const unlockedAchievementIds = useMemo(
+    () => new Set(unlockedAchievements.map((achievement) => achievement.achievement_id)),
+    [unlockedAchievements]
+  );
+
+  const filteredAchievements = useMemo(() => achievements.filter((achievement) => {
+    const matchesRarity = rarity === "all" || achievement.rarity === rarity;
+    const matchesCategory = achievementCategory === "all" || achievement.requirement_type === achievementCategory;
+    return matchesRarity && matchesCategory;
+  }), [achievements, rarity, achievementCategory]);
+
+  function achievementProgress(achievement: Achievement) {
+    const current = achievement.requirement_type === "games_added" ? totalGames : completedGames;
+    return Math.min(100, Math.round((current / Math.max(1, achievement.requirement_value)) * 100));
+  }
+
+  function achievementCurrent(achievement: Achievement) {
+    return achievement.requirement_type === "games_added" ? totalGames : completedGames;
+  }
+
+  function rewardsForAchievement(achievementId: number) {
+    const rewardIds = achievementRewardLinks.filter((link) => link.achievement_id === achievementId).map((link) => link.reward_id);
+    return rewards.filter((reward) => rewardIds.includes(reward.id));
+  }
 
   const filteredRewards = useMemo(() => {
     return rewards.filter((reward) => {
@@ -638,6 +733,73 @@ export default function Rewards() {
               </div>
             </section>
 
+            <section className="achievement-vault-section">
+              <div className="achievement-vault-heading">
+                <div>
+                  <span className="rewards-eyebrow">YOUR JOURNEY / MILESTONES</span>
+                  <h2>ACHIEVEMENTS</h2>
+                  <p>Every milestone permanently records a part of your journey.</p>
+                </div>
+                <div className="achievement-vault-count">
+                  <strong>{unlockedAchievements.length}</strong><span> / {achievements.length} UNLOCKED</span>
+                </div>
+              </div>
+
+              <div className="achievement-filter-row">
+                <div className="achievement-category-buttons">
+                  {[ ["all", "All milestones"], ["games_added", "Games collected"], ["games_completed", "Games completed"] ].map(([value, label]) => (
+                    <button key={value} type="button" className={achievementCategory === value ? "active" : ""} onClick={() => setAchievementCategory(value as typeof achievementCategory)}>{label}</button>
+                  ))}
+                </div>
+                <div className="achievement-live-stats">
+                  <span><strong>{totalGames}</strong> IN LIBRARY</span>
+                  <span><strong>{completedGames}</strong> COMPLETED</span>
+                </div>
+              </div>
+
+              {filteredAchievements.length ? (
+                <div className="achievement-vault-grid">
+                  {filteredAchievements.map((achievement) => {
+                    const unlockedAchievement = unlockedAchievements.find((item) => item.achievement_id === achievement.id);
+                    const isUnlocked = Boolean(unlockedAchievement);
+                    const linkedRewards = rewardsForAchievement(achievement.id);
+                    const progress = achievementProgress(achievement);
+                    const current = Math.min(achievementCurrent(achievement), achievement.requirement_value);
+                    return (
+                      <article key={achievement.id} className={`achievement-vault-card rarity-${achievement.rarity.toLowerCase()} ${isUnlocked ? "is-unlocked" : "is-locked"}`}>
+                        <div className="achievement-vault-card-top">
+                          <span className="achievement-vault-icon">{isUnlocked ? achievement.icon : "🔒"}</span>
+                          <span className="achievement-vault-rarity">{achievement.rarity}</span>
+                          <span className={`achievement-vault-status ${isUnlocked ? "done" : "pending"}`}>{isUnlocked ? "UNLOCKED" : "IN PROGRESS"}</span>
+                        </div>
+                        <h3>{achievement.name}</h3>
+                        <p className="achievement-vault-description">{achievement.description}</p>
+                        {isUnlocked ? (
+                          <p className="achievement-vault-date">✓ Earned {new Date(unlockedAchievement!.unlocked_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</p>
+                        ) : (
+                          <div className="achievement-vault-progress">
+                            <div><span>PROGRESS</span><strong>{current} / {achievement.requirement_value}</strong></div>
+                            <div className="achievement-vault-track"><i style={{ width: `${progress}%` }} /></div>
+                          </div>
+                        )}
+                        <div className="achievement-vault-rewards">
+                          <span className="achievement-rewards-label">REWARDS</span>
+                          {linkedRewards.length ? linkedRewards.map((reward) => (
+                            <span key={reward.id} className={`achievement-reward-chip ${unlockedIds.has(reward.id) ? "earned" : "locked"}`}>
+                              {reward.reward_type === "title" ? "✧" : "◈"} {reward.name}
+                              <small>{unlockedIds.has(reward.id) ? "COLLECTED" : "PREVIEW"}</small>
+                            </span>
+                          )) : <span className="achievement-no-reward">Reward pairing not configured yet</span>}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rewards-empty"><span>✦</span><strong>No milestones in this filter</strong><p>Try another achievement category or rarity.</p></div>
+              )}
+            </section>
+
             <section className="rewards-profile-preview">
               <div className="preview-heading">
                 <div>
@@ -656,6 +818,7 @@ export default function Rewards() {
                     equippedFrame
                       ? `frame-${rewardClass(equippedFrame.slug)}`
                       : "frame-default",
+                    equippedFrame ? `family-${getRewardFamily(equippedFrame.slug)}` : "",
                     equippedFrame
                       ? `rarity-${equippedFrame.rarity.toLowerCase()}`
                       : "",
@@ -687,7 +850,7 @@ export default function Rewards() {
                       <span
                         className={`preview-title title-${rewardClass(
                           equippedTitle.slug
-                        )}`}
+                        )} family-${getRewardFamily(equippedTitle.slug)}`}
                       >
                         <span>✦</span>
                         {equippedTitle.name}
@@ -2489,6 +2652,80 @@ function RewardsStyles() {
           padding-right: 13px;
         }
       }
+
+
+      .achievement-vault-section {
+        margin: 0 0 42px;
+        padding: 27px;
+        border: 1px solid rgba(198,165,104,.2);
+        border-radius: 14px;
+        background: linear-gradient(145deg, rgba(24,18,31,.94), rgba(12,10,17,.96));
+        box-shadow: 0 18px 55px rgba(0,0,0,.2);
+      }
+      .achievement-vault-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:18px; margin-bottom:22px; }
+      .achievement-vault-heading h2 { margin:8px 0 5px; font-family:Georgia,serif; font-size:25px; letter-spacing:2px; color:#f1e7d5; }
+      .achievement-vault-heading p { margin:0; color:#918798; font-size:12px; }
+      .achievement-vault-count { white-space:nowrap; color:#a99daf; font-size:10px; letter-spacing:1px; }
+      .achievement-vault-count strong { color:#e8d5a5; font: bold 28px Georgia,serif; margin-right:5px; }
+      .achievement-filter-row { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+      .achievement-category-buttons { display:flex; gap:7px; flex-wrap:wrap; }
+      .achievement-category-buttons button { padding:9px 12px; border:1px solid rgba(198,165,104,.18); border-radius:5px; background:#100d16; color:#9b91a6; font-size:10px; cursor:pointer; }
+      .achievement-category-buttons button.active { color:#f0dcae; border-color:rgba(198,165,104,.55); background:rgba(198,165,104,.12); }
+      .achievement-live-stats { display:flex; gap:15px; color:#77707d; font-size:8px; letter-spacing:1px; }
+      .achievement-live-stats strong { color:#d5bd8c; font-size:13px; margin-right:4px; }
+      .achievement-vault-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+      .achievement-vault-card { min-width:0; position:relative; padding:16px; overflow:hidden; border:1px solid rgba(198,165,104,.17); border-radius:9px; background:linear-gradient(145deg,rgba(28,22,35,.9),rgba(13,11,18,.96)); }
+      .achievement-vault-card::before { content:""; position:absolute; inset:0 12% auto; height:1px; background:linear-gradient(90deg,transparent,rgba(232,213,165,.35),transparent); }
+      .achievement-vault-card.is-locked { opacity:.78; }
+      .achievement-vault-card.rarity-rare { border-color:rgba(101,169,237,.25); }
+      .achievement-vault-card.rarity-epic { border-color:rgba(177,138,239,.28); }
+      .achievement-vault-card.rarity-legendary { border-color:rgba(229,191,114,.34); box-shadow:inset 0 0 24px rgba(198,165,104,.035); }
+      .achievement-vault-card-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .achievement-vault-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:8px; background:rgba(198,165,104,.1); font-size:20px; }
+      .achievement-vault-rarity { color:#c6a568; font-size:8px; letter-spacing:1px; text-transform:uppercase; }
+      .achievement-vault-status { margin-left:auto; font-size:7px; letter-spacing:1px; }
+      .achievement-vault-status.done { color:#9bd5a5; } .achievement-vault-status.pending { color:#8d8494; }
+      .achievement-vault-card h3 { margin:13px 0 6px; color:#eee5d8; font:600 14px Georgia,serif; }
+      .achievement-vault-description { min-height:32px; margin:0; color:#918798; font-size:10px; line-height:1.55; }
+      .achievement-vault-date { margin:13px 0 0; color:#9bd5a5; font-size:9px; }
+      .achievement-vault-progress { margin-top:14px; }
+      .achievement-vault-progress > div:first-child { display:flex; justify-content:space-between; color:#8e8495; font-size:8px; letter-spacing:.8px; margin-bottom:7px; }
+      .achievement-vault-progress strong { color:#d9c79e; font-size:9px; }
+      .achievement-vault-track { height:4px; overflow:hidden; border-radius:10px; background:#292330; }
+      .achievement-vault-track i { display:block; height:100%; border-radius:10px; background:linear-gradient(90deg,#7652a8,#c6a568); box-shadow:0 0 9px rgba(198,165,104,.35); }
+      .achievement-vault-rewards { display:flex; flex-direction:column; gap:5px; margin-top:14px; padding-top:11px; border-top:1px solid rgba(198,165,104,.1); }
+      .achievement-rewards-label { color:#776d80; font-size:7px; letter-spacing:1.4px; }
+      .achievement-reward-chip { display:flex; align-items:center; gap:5px; color:#cfc0a1; font-size:9px; }
+      .achievement-reward-chip small { margin-left:auto; color:#8c8290; font-size:6px; letter-spacing:.8px; }
+      .achievement-reward-chip.earned { color:#e8d5a5; }
+      .achievement-no-reward { color:#766d7b; font-size:8px; }
+      @media (max-width: 900px) { .achievement-vault-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+      @media (max-width: 600px) { .achievement-vault-section { padding:17px; } .achievement-vault-heading { align-items:flex-start; flex-direction:column; } .achievement-vault-grid { grid-template-columns:1fr; } .achievement-live-stats { width:100%; justify-content:space-between; } }
+
+
+      /* Six visual identities shared across the reward collection. */
+      .family-gilded { --family-a:#fff0b5; --family-b:#9b7134; --family-c:#f5d98e; --family-glow:rgba(218,175,91,.38); }
+      .family-obsidian { --family-a:#e4e8f0; --family-b:#343744; --family-c:#aeb6c5; --family-glow:rgba(166,184,211,.34); }
+      .family-amethyst { --family-a:#e6c6ff; --family-b:#7045a2; --family-c:#c49aef; --family-glow:rgba(166,112,224,.4); }
+      .family-emerald { --family-a:#d9ffd9; --family-b:#176b4a; --family-c:#83d6a5; --family-glow:rgba(64,190,126,.36); }
+      .family-frost { --family-a:#e5f7ff; --family-b:#477eaa; --family-c:#a8e4f5; --family-glow:rgba(104,194,235,.38); }
+      .family-celestial { --family-a:#fff1bd; --family-b:#7652a8; --family-c:#f7d77e; --family-glow:rgba(238,193,93,.48); }
+      .frame-artwork[class*="family-"] .art-frame { background:conic-gradient(from 0deg,var(--family-a),var(--family-b),var(--family-c),var(--family-b),var(--family-a)); box-shadow:0 0 28px var(--family-glow),inset 0 0 8px rgba(255,255,255,.35); }
+      .frame-artwork[class*="family-"] .art-frame-middle { background:linear-gradient(135deg,var(--family-a),var(--family-b),var(--family-c)); }
+      .frame-artwork[class*="family-"] .art-glow { background:var(--family-glow); }
+      .frame-artwork[class*="family-"] .art-orbit { border-color:color-mix(in srgb,var(--family-c) 45%,transparent); }
+      .frame-artwork[class*="family-"] .art-corner,.frame-artwork[class*="family-"] .art-decoration { color:var(--family-a); }
+      .title-artwork[class*="family-"] .title-emblem-ring { border-color:var(--family-c); color:var(--family-a); background:radial-gradient(circle,var(--family-glow),rgba(15,12,19,.88)); box-shadow:0 0 28px var(--family-glow),inset 0 0 18px var(--family-glow); }
+      .title-artwork[class*="family-"] .title-art-name strong,.title-artwork[class*="family-"] .title-art-stars span { color:var(--family-a); }
+      .title-artwork[class*="family-"] .title-art-line { background:linear-gradient(90deg,transparent,var(--family-c)); }
+      .title-artwork[class*="family-"] .art-glow { background:var(--family-glow); }
+      .preview-avatar-frame[class*="family-"] { background:conic-gradient(from 0deg,var(--family-a),var(--family-b),var(--family-c),var(--family-b),var(--family-a)); box-shadow:0 0 28px var(--family-glow); }
+      .preview-title.family-gilded { --family-a:#fff0b5; --family-b:#9b7134; --family-c:#f5d98e; --family-glow:rgba(218,175,91,.38); color:#f5dfaa; border-color:rgba(218,175,91,.4); }
+      .preview-title.family-obsidian { --family-a:#e4e8f0; --family-b:#343744; --family-c:#aeb6c5; --family-glow:rgba(166,184,211,.34); color:#d5deed; border-color:rgba(166,184,211,.4); }
+      .preview-title.family-amethyst { --family-a:#e6c6ff; --family-b:#7045a2; --family-c:#c49aef; --family-glow:rgba(166,112,224,.4); color:#dfc4ff; border-color:rgba(166,112,224,.4); }
+      .preview-title.family-emerald { --family-a:#d9ffd9; --family-b:#176b4a; --family-c:#83d6a5; --family-glow:rgba(64,190,126,.36); color:#b6f0ca; border-color:rgba(64,190,126,.4); }
+      .preview-title.family-frost { --family-a:#e5f7ff; --family-b:#477eaa; --family-c:#a8e4f5; --family-glow:rgba(104,194,235,.38); color:#c8f1ff; border-color:rgba(104,194,235,.4); }
+      .preview-title.family-celestial { --family-a:#fff1bd; --family-b:#7652a8; --family-c:#f7d77e; --family-glow:rgba(238,193,93,.48); color:#ffe9ae; border-color:rgba(238,193,93,.45); }
 
       @media (prefers-reduced-motion: reduce) {
         .rewards-page *,

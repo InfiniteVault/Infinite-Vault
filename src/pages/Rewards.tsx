@@ -1352,4 +1352,3 @@ function RewardsStyles() {
     `}</style>
   );
 }
-</style>

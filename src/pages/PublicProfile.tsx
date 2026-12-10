@@ -83,6 +83,62 @@ function getRarityClass(rarity: string) {
   return rarity.toLowerCase();
 }
 
+function getRewardFamily(slug: string) {
+  const families: Record<string, string> = {
+    gilded_entry: "gilded",
+    the_initiate: "gilded",
+    initiate_relic: "gilded",
+    the_gatherer: "emerald",
+    bronze_leaf: "emerald",
+    the_curator_apprentice: "emerald",
+    emerald_archive: "emerald",
+    the_connoisseur: "emerald",
+    verdant_crown: "emerald",
+    the_enthusiast: "amethyst",
+    amethyst_sigillum: "amethyst",
+    the_curator: "amethyst",
+    royal_insignia: "amethyst",
+    the_achiever: "amethyst",
+    amethyst_crown: "amethyst",
+    eternal_vault_title: "amethyst",
+    obsidian_crest: "obsidian",
+    the_vault_keeper: "obsidian",
+    the_relic_hunter: "obsidian",
+    stormforged_frame: "obsidian",
+    the_elite: "obsidian",
+    frostbound_ring: "frost",
+    silver_champion: "frost",
+    veteran_mantle: "frost",
+    the_veteran: "frost",
+    trailblazer_frame: "frost",
+    rookie_halo: "frost",
+    infinite_collector: "celestial",
+    celestial_gate: "celestial",
+    astral_diadem: "celestial",
+    emperor_sigil: "celestial",
+    infinite_archivist: "celestial",
+    infinite_archive_frame: "celestial",
+    the_vault_master: "celestial",
+    sovereign_of_the_vault: "celestial",
+    the_finisher: "celestial",
+    first_victory_frame: "celestial",
+    the_pathfinder: "celestial",
+    the_initiate_player: "celestial",
+    the_completionist: "celestial",
+    phoenix_aegis: "celestial",
+    the_devoted: "celestial",
+    eternal_vault: "celestial",
+    the_undefeated: "celestial",
+    sovereign_flame: "celestial",
+    gaming_legend: "celestial",
+    legendary_constellation: "celestial",
+    the_eternal_legend: "celestial",
+    crown_of_infinity: "celestial",
+  };
+
+  return families[slug] || "gilded";
+}
+
 function getRewardSymbol(slug: string) {
   const symbols: Record<string, string> = {
     the_initiate: "✧",
@@ -397,7 +453,7 @@ export default function PublicProfile() {
   }
 
   const frameClass = equippedFrame
-    ? `public-frame-${getRewardClass(equippedFrame.slug)} public-frame-${getRarityClass(equippedFrame.rarity)}`
+    ? `public-frame-${getRewardClass(equippedFrame.slug)} public-frame-${getRarityClass(equippedFrame.rarity)} family-${getRewardFamily(equippedFrame.slug)}`
     : "public-frame-default";
 
   const titleClass = equippedTitle
@@ -845,92 +901,187 @@ function PublicProfileStyles() {
       }
 
       .public-avatar-frame {
-        width: 124px;
-        height: 124px;
-        margin-top: -58px;
+        --family-a: #fff0b5;
+        --family-b: #9b7134;
+        --family-c: #f5d98e;
+        --family-glow: rgba(218,175,91,.38);
+        box-sizing: border-box;
+        width: 148px;
+        height: 148px;
+        margin-top: -66px;
         flex-shrink: 0;
         position: relative;
         display: grid;
         place-items: center;
         border-radius: 50%;
-        padding: 7px;
+        padding: 9px;
         z-index: 2;
         isolation: isolate;
         background: conic-gradient(
           from 0deg,
-          #72502d,
-          #f5dfaa,
-          #9a713c,
-          #fff0c4,
-          #72502d
+          var(--family-b),
+          var(--family-a) 12%,
+          var(--family-c) 23%,
+          var(--family-b) 36%,
+          var(--family-a) 51%,
+          var(--family-b) 66%,
+          var(--family-c) 82%,
+          var(--family-a) 92%,
+          var(--family-b)
         );
+        border: 1px solid color-mix(in srgb, var(--family-a) 75%, transparent);
         box-shadow:
-          0 0 18px rgba(198,165,104,.4),
-          0 0 38px rgba(198,165,104,.13);
-        animation: public-frame-breathe 3s ease-in-out infinite;
+          0 0 0 3px rgba(10,8,15,.95),
+          0 0 0 5px color-mix(in srgb, var(--family-b) 75%, transparent),
+          0 0 0 7px rgba(255,255,255,.08),
+          0 0 22px var(--family-glow),
+          0 0 48px color-mix(in srgb, var(--family-glow) 55%, transparent),
+          inset 0 2px 5px rgba(255,255,255,.65),
+          inset 0 -7px 12px rgba(0,0,0,.62);
+        animation: public-frame-breathe 3.4s ease-in-out infinite;
       }
 
       .public-avatar-frame::before {
         content: "";
         position: absolute;
-        inset: -5px;
+        inset: -10px;
         border-radius: inherit;
-        border: 1px solid rgba(232,213,165,.55);
-        opacity: .8;
-        animation: public-frame-rotate 12s linear infinite;
+        border: 2px solid color-mix(in srgb, var(--family-a) 72%, transparent);
+        box-shadow:
+          0 0 0 3px rgba(9,8,16,.85),
+          0 0 0 5px color-mix(in srgb, var(--family-b) 60%, transparent),
+          0 0 14px var(--family-glow),
+          inset 0 0 10px color-mix(in srgb, var(--family-a) 30%, transparent);
+        opacity: .9;
+        animation: public-frame-rotate 18s linear infinite;
         pointer-events: none;
       }
 
       .public-avatar-frame::after {
         content: "";
         position: absolute;
-        inset: -10px;
+        inset: -16px;
         border-radius: inherit;
-        border: 1px dashed rgba(198,165,104,.38);
-        animation: public-frame-rotate 22s linear infinite reverse;
+        border: 1px dashed color-mix(in srgb, var(--family-a) 60%, transparent);
+        opacity: .7;
+        animation: public-frame-rotate 30s linear infinite reverse;
         pointer-events: none;
       }
 
       .public-avatar-decoration {
         position: absolute;
-        inset: -14px;
+        inset: -20px;
         pointer-events: none;
         z-index: 4;
       }
 
+      .public-avatar-decoration::before,
+      .public-avatar-decoration::after {
+        content: "◆";
+        position: absolute;
+        color: var(--family-a);
+        font-size: 15px;
+        line-height: 1;
+        text-shadow: 0 0 5px var(--family-a), 0 0 13px var(--family-glow);
+        filter: drop-shadow(0 2px 2px rgba(0,0,0,.8));
+      }
+
+      .public-avatar-decoration::before {
+        top: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .public-avatar-decoration::after {
+        bottom: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+      }
+
       .avatar-spark {
         position: absolute;
-        color: #f5dfa9;
-        font-size: 13px;
-        text-shadow: 0 0 9px currentColor;
+        color: var(--family-a);
+        font-size: 15px;
+        text-shadow: 0 0 7px currentColor, 0 0 15px var(--family-glow);
         animation: public-spark-float 2.8s ease-in-out infinite;
       }
 
       .avatar-spark-one {
-        top: 5px;
-        right: 12px;
+        top: 1px;
+        right: 18px;
       }
 
       .avatar-spark-two {
-        bottom: 12px;
-        left: 3px;
+        bottom: 15px;
+        left: 2px;
         animation-delay: .8s;
       }
 
       .avatar-spark-three {
         top: 50%;
-        right: -9px;
+        right: -12px;
         animation-delay: 1.5s;
       }
 
       .public-avatar-frame > div[style] {
         position: relative;
         z-index: 2;
+        box-shadow:
+          0 0 0 2px rgba(8,7,12,.95),
+          0 0 0 4px color-mix(in srgb, var(--family-b) 75%, transparent),
+          0 0 0 5px rgba(255,255,255,.16);
+      }
+
+      .family-gilded {
+        --family-a: #fff0b5;
+        --family-b: #9b7134;
+        --family-c: #f5d98e;
+        --family-glow: rgba(218,175,91,.42);
+      }
+
+      .family-obsidian {
+        --family-a: #e4e8f0;
+        --family-b: #343744;
+        --family-c: #aeb6c5;
+        --family-glow: rgba(166,184,211,.4);
+      }
+
+      .family-amethyst {
+        --family-a: #e6c6ff;
+        --family-b: #7045a2;
+        --family-c: #c49aef;
+        --family-glow: rgba(166,112,224,.46);
+      }
+
+      .family-emerald {
+        --family-a: #d9ffd9;
+        --family-b: #176b4a;
+        --family-c: #83d6a5;
+        --family-glow: rgba(64,190,126,.42);
+      }
+
+      .family-frost {
+        --family-a: #e5f7ff;
+        --family-b: #477eaa;
+        --family-c: #a8e4f5;
+        --family-glow: rgba(104,194,235,.44);
+      }
+
+      .family-celestial {
+        --family-a: #fff1bd;
+        --family-b: #7652a8;
+        --family-c: #f7d77e;
+        --family-glow: rgba(238,193,93,.52);
       }
 
       .public-frame-default {
+        --family-a: #c8bdcf;
+        --family-b: #51475b;
+        --family-c: #8c7e98;
+        --family-glow: rgba(150,130,170,.2);
         background: linear-gradient(135deg, #51475b, #17121e, #716078);
-        box-shadow: 0 0 14px rgba(150,130,170,.18);
+        box-shadow: 0 0 0 3px rgba(10,8,15,.95), 0 0 0 5px #51475b, 0 0 14px rgba(150,130,170,.18);
         animation: none;
       }
 
@@ -942,67 +1093,30 @@ function PublicProfileStyles() {
         border-color: rgba(180,165,190,.2);
       }
 
-      .public-frame-gilded-entry {
-        background: conic-gradient(
-          from 0deg,
-          #65451f,
-          #ffe5a0,
-          #a87832,
-          #fff1bd,
-          #65451f
-        );
-        box-shadow: 0 0 22px rgba(218,175,91,.5);
-      }
-
-      .public-frame-obsidian-crest {
-        background: conic-gradient(
-          from 0deg,
-          #08090d,
-          #aeb8c9,
-          #292d3a,
-          #f2f4ff,
-          #08090d
-        );
-        box-shadow: 0 0 25px rgba(164,181,212,.45);
-      }
-
-      .public-frame-royal-insignia {
-        background: conic-gradient(
-          from 0deg,
-          #4c2678,
-          #e2c1ff,
-          #7945b3,
-          #fff0ff,
-          #4c2678
-        );
-        box-shadow: 0 0 25px rgba(176,117,239,.5);
-      }
-
-      .public-frame-eternal-vault {
-        background: conic-gradient(
-          from 0deg,
-          #65451f,
-          #fff4c9,
-          #d5a74e,
-          #fff,
-          #65451f
-        );
-        box-shadow:
-          0 0 24px rgba(255,215,130,.65),
-          0 0 55px rgba(255,191,73,.25);
-      }
-
       .public-frame-legendary {
         animation: public-legendary-frame 3s ease-in-out infinite;
       }
 
-      .public-frame-epic::before {
+      .public-frame-legendary::before {
+        border-width: 3px;
+        inset: -12px;
+      }
+
+      .public-frame-legendary::after {
+        inset: -19px;
         border-width: 2px;
-        animation-duration: 7s;
+        border-style: solid;
+        opacity: .58;
+      }
+
+      .public-frame-epic::before {
+        border-width: 3px;
+        animation-duration: 8s;
       }
 
       .public-frame-rare::after {
-        border-color: rgba(117,185,245,.5);
+        border-style: dashed;
+        opacity: .82;
       }
 
       .public-equipped-title {
@@ -1201,10 +1315,15 @@ function PublicProfileStyles() {
 
       @media (max-width: 600px) {
         .public-avatar-frame {
-          width: 108px;
-          height: 108px;
-          margin-top: -48px;
+          width: 128px;
+          height: 128px;
+          margin-top: -56px;
+          padding: 8px;
         }
+
+        .public-avatar-frame::before { inset: -8px; }
+        .public-avatar-frame::after { inset: -13px; }
+        .public-avatar-decoration { inset: -15px; }
 
         .public-profile-identity {
           padding-top: 12px;

@@ -191,6 +191,10 @@ function FrameArtwork({
         <span className="art-corner corner-top-right">✦</span>
         <span className="art-corner corner-bottom-left">✧</span>
         <span className="art-corner corner-bottom-right">✧</span>
+        <span className="art-gem art-gem-top">◆</span>
+        <span className="art-gem art-gem-right">◆</span>
+        <span className="art-gem art-gem-bottom">◆</span>
+        <span className="art-gem art-gem-left">◆</span>
       </div>
 
       <div className="art-decoration art-decoration-one">✦</div>
@@ -829,6 +833,10 @@ export default function Rewards() {
                     <span>✧</span>
                     <span>✦</span>
                     <span>✧</span>
+                    <span>◆</span>
+                    <span>◆</span>
+                    <span>◆</span>
+                    <span>◆</span>
                   </div>
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt={displayName} />
@@ -2726,6 +2734,144 @@ function RewardsStyles() {
       .preview-title.family-emerald { --family-a:#d9ffd9; --family-b:#176b4a; --family-c:#83d6a5; --family-glow:rgba(64,190,126,.36); color:#b6f0ca; border-color:rgba(64,190,126,.4); }
       .preview-title.family-frost { --family-a:#e5f7ff; --family-b:#477eaa; --family-c:#a8e4f5; --family-glow:rgba(104,194,235,.38); color:#c8f1ff; border-color:rgba(104,194,235,.4); }
       .preview-title.family-celestial { --family-a:#fff1bd; --family-b:#7652a8; --family-c:#f7d77e; --family-glow:rgba(238,193,93,.48); color:#ffe9ae; border-color:rgba(238,193,93,.45); }
+
+      /* Premium frame upgrade: thicker metal, layered bevels and gemstone details. */
+      .frame-artwork .art-frame {
+        width: 140px;
+        height: 140px;
+        padding: 7px;
+        box-shadow:
+          0 0 34px var(--family-glow, rgba(198,165,104,.42)),
+          0 0 12px rgba(255,255,255,.13),
+          inset 0 0 0 2px rgba(255,255,255,.42),
+          inset 0 0 12px rgba(0,0,0,.72);
+      }
+
+      .frame-artwork .art-frame::before {
+        inset: -10px;
+        border: 2px solid color-mix(in srgb, var(--family-c, #e8d5a5) 72%, transparent);
+        border-style: double;
+        box-shadow: 0 0 14px var(--family-glow, rgba(198,165,104,.3));
+      }
+
+      .frame-artwork .art-frame::after {
+        content: "";
+        position: absolute;
+        inset: -16px;
+        border: 1px solid color-mix(in srgb, var(--family-a, #fff0b5) 48%, transparent);
+        border-radius: 50%;
+        box-shadow: 0 0 18px var(--family-glow, rgba(198,165,104,.25));
+        pointer-events: none;
+      }
+
+      .frame-artwork .art-frame-outer {
+        padding: 5px;
+        background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(20,15,25,.88) 42%, rgba(255,255,255,.42));
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 1px 5px rgba(0,0,0,.7);
+      }
+
+      .frame-artwork .art-frame-middle {
+        padding: 5px;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.38), inset 0 0 9px rgba(0,0,0,.5);
+      }
+
+      .frame-artwork .art-frame-inner {
+        padding: 5px;
+        background: linear-gradient(145deg, rgba(255,255,255,.2), #08070c 38%, #21182a);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 0 0 1px rgba(0,0,0,.8);
+      }
+
+      .frame-artwork .art-avatar-placeholder {
+        border: 2px solid color-mix(in srgb, var(--family-a, #fff0b5) 48%, rgba(255,255,255,.18));
+        box-shadow: inset 0 0 18px rgba(0,0,0,.65), 0 0 10px var(--family-glow, rgba(198,165,104,.22));
+      }
+
+      .frame-artwork .art-avatar-placeholder span {
+        font-size: 43px;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.75));
+      }
+
+      .frame-artwork .art-corner {
+        font-size: 18px;
+        filter: drop-shadow(0 0 5px var(--family-glow, rgba(198,165,104,.6)));
+      }
+
+      .frame-artwork .corner-top-left { top: -8px; left: 31px; }
+      .frame-artwork .corner-top-right { top: -8px; right: 31px; }
+      .frame-artwork .corner-bottom-left { bottom: -8px; left: 31px; }
+      .frame-artwork .corner-bottom-right { bottom: -8px; right: 31px; }
+
+      .frame-artwork .art-gem {
+        position: absolute;
+        z-index: 5;
+        color: var(--family-a, #fff0b5);
+        font-size: 11px;
+        line-height: 1;
+        text-shadow: 0 0 7px var(--family-glow, rgba(198,165,104,.65)), 0 1px 2px #000;
+        -webkit-text-stroke: .35px rgba(255,255,255,.5);
+      }
+
+      .frame-artwork .art-gem-top { top: -15px; left: 50%; transform: translateX(-50%); font-size: 14px; }
+      .frame-artwork .art-gem-right { right: -15px; top: 50%; transform: translateY(-50%); }
+      .frame-artwork .art-gem-bottom { bottom: -15px; left: 50%; transform: translateX(-50%); font-size: 14px; }
+      .frame-artwork .art-gem-left { left: -15px; top: 50%; transform: translateY(-50%); }
+
+      .frame-artwork .art-decoration { font-size: 17px; }
+      .frame-artwork .art-decoration-one { top: 15px; left: 17%; }
+      .frame-artwork .art-decoration-two { bottom: 15px; right: 17%; }
+      .frame-artwork .art-decoration-three { top: 33px; right: 22%; }
+      .frame-artwork .art-decoration-four { bottom: 24px; left: 22%; }
+
+      .frame-artwork.art-legendary .art-frame {
+        width: 148px;
+        height: 148px;
+        box-shadow:
+          0 0 42px var(--family-glow, rgba(238,193,93,.55)),
+          0 0 78px color-mix(in srgb, var(--family-glow, rgba(238,193,93,.4)) 58%, transparent),
+          inset 0 0 0 2px rgba(255,255,255,.62),
+          inset 0 0 15px rgba(0,0,0,.7);
+      }
+
+      .frame-artwork.art-legendary .art-frame::before { inset: -12px; border-width: 2px; }
+      .frame-artwork.art-legendary .art-frame::after { inset: -20px; border-width: 2px; }
+
+      .preview-avatar-frame {
+        width: 112px;
+        height: 112px;
+        padding: 8px;
+        box-shadow: 0 0 30px var(--family-glow, rgba(198,165,104,.4)), inset 0 0 0 2px rgba(255,255,255,.32);
+      }
+
+      .preview-avatar-frame::before {
+        inset: -8px;
+        border: 2px double color-mix(in srgb, var(--family-c, #e8d5a5) 70%, transparent);
+        box-shadow: 0 0 15px var(--family-glow, rgba(198,165,104,.28));
+      }
+
+      .preview-avatar-frame::after {
+        content: "";
+        position: absolute;
+        inset: -13px;
+        border: 1px solid color-mix(in srgb, var(--family-a, #fff0b5) 48%, transparent);
+        border-radius: 50%;
+        pointer-events: none;
+        box-shadow: 0 0 14px var(--family-glow, rgba(198,165,104,.22));
+      }
+
+      .preview-frame-decoration { inset: -18px; font-size: 14px; }
+      .preview-frame-decoration span:nth-child(5) { top: -2px; left: 50%; transform: translateX(-50%); font-size: 12px; }
+      .preview-frame-decoration span:nth-child(6) { right: -2px; top: 50%; transform: translateY(-50%); font-size: 12px; }
+      .preview-frame-decoration span:nth-child(7) { bottom: -2px; left: 50%; transform: translateX(-50%); font-size: 12px; }
+      .preview-frame-decoration span:nth-child(8) { left: -2px; top: 50%; transform: translateY(-50%); font-size: 12px; }
+
+      @media (max-width: 650px) {
+        .frame-artwork .art-frame { width: 132px; height: 132px; }
+        .frame-artwork.art-legendary .art-frame { width: 138px; height: 138px; }
+      }
+
+      @media (max-width: 390px) {
+        .preview-avatar-frame { width: 88px; height: 88px; }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .rewards-page *,
